@@ -173,6 +173,7 @@
       ${grupoOpc('Ropa de abajo', 'inferior', O.inferior, p)}
       ${grupoColor('Color de la ropa de abajo', 'colorInf', O.colores, p)}
       ${grupoColor('Zapatos', 'zapatos', O.colores, p)}
+      <div class="grupo"><h3>Brazos y piernas</h3><p class="sub" style="margin:0 0 8px;font-size:15px">Toca para quitar o volver a poner una extremidad.</p><div class="opc">${[['bd', 'Brazo derecho'], ['bi', 'Brazo izquierdo'], ['pd', 'Pierna derecha'], ['pi', 'Pierna izquierda']].map(([k, t]) => `<button class="${p.falta && p.falta[k] ? '' : 'sel'}" onclick="ANT.falta('${k}')">${t}</button>`).join('')}</div></div>
       <div class="grupo"><h3>Accesorios</h3><div class="opc">${O.acc.map(([k, t]) => `<button class="${p.acc && p.acc[k] ? 'sel' : ''}" onclick="ANT.acc('${k}')">${t}</button>`).join('')}${p.papel === 'med' || p.papel === 'enf' ? `<button class="${p.acc && p.acc.fonendo ? 'sel' : ''}" onclick="ANT.acc('fonendo')">Fonendo</button>` : ''}</div></div>
       ${grupoColor('Color de los accesorios', 'colorAcc', O.colores, p)}
       <div class="grupo"><h3>Probar expresiones</h3><div class="prueba-exp"><div class="prueba-cara" id="pruebaCara">${AV.svgSuelto(p, { boca: 'sonrisa' }, 160, 210)}</div><div class="opc">${EXPS_PRUEBA.map(([b, t], i) => `<button class="${i ? '' : 'sel'}" data-exp="${b}" onclick="ANT.cara('${b}')">${t}</button>`).join('')}</div></div></div>
@@ -326,6 +327,7 @@
       repintar();
     },
     ponMed(k, v) { const p = persona(editando); if (!p) return; p.med = p.med || {}; p.med[k] = v.slice(0, 400); guardar(); },
+    falta(k) { const p = persona(editando); p.falta = p.falta || {}; p.falta[k] = !p.falta[k]; guardar(); repintar(); },
     acc(k) { const p = persona(editando); p.acc = p.acc || {}; p.acc[k] = !p.acc[k]; guardar(); repintar(); },
     cara(b) { const p = persona(editando); $('#vista').innerHTML = AV.svgSuelto(p, { boca: b }, 320, 420); const pc = $('#pruebaCara'); if (pc) { pc.innerHTML = AV.svgSuelto(p, { boca: b }, 160, 210); encuadrarCara(pc); } document.querySelectorAll('[data-exp]').forEach(x => x.classList.toggle('sel', x.dataset.exp === b)); },
     azar() { const p = persona(editando); Object.assign(p, AV.azar({ edad: p.edad, sexo: p.sexo, nombre: p.nombre, papel: p.papel, id: p.id })); if (p.papel === 'med') { p.superior = 'bata'; p.acc.fonendo = true; } if (p.papel === 'enf') p.superior = 'pijama'; guardar(); repintar(); },
@@ -343,7 +345,7 @@
       st.historias.forEach((h) => { if (Array.isArray(h.acompIds)) h.acompIds = h.acompIds.filter((x) => x !== id); });
       guardar(); location.hash = '#personajes';
     },
-    coche(k, v) { st.coche[k] = v; guardar(); repintar(); },
+    coche(k, v) { st.coche[k] = v; if (k === 'tipo' && v === 'taxi') st.coche.color = '#ffffff'; guardar(); repintar(); },
     hosp(id) { st.hospId = id; guardar(); repintar(); },
     hospFav(id) { st.hospFav = st.hospFav.includes(id) ? st.hospFav.filter((x) => x !== id) : [...st.hospFav, id]; guardar(); repintar(); },
     hospQuitar(id) {

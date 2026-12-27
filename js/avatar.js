@@ -430,7 +430,8 @@
   // ---------- Cuerpo ----------
   function geometria(c, o = {}) {
     const M = MED[c.edad] || MED.nino;
-    const pose = o.pose || 'pie';
+    let pose = o.pose || 'pie';
+    if (pose === 'pie' && (c.acc || {}).silla && !o.sinAyudas && !o.espalda) pose = 'sentado';
     const legF = M.H * 0.4, torso = M.H * 0.3;
     const leg = pose === 'sentado' ? legF * 0.55 : pose === 'tumbado' ? legF : legF;
     const hipY = -leg, shY = hipY - torso, headY = shY - 4 - M.r * 0.92;
@@ -451,16 +452,64 @@
     const brazo = o.brazo || 'normal';
     const sentado = g.pose === 'sentado';
     const atras = !!o.espalda;
+    // extremidades que faltan (c.falta: bd/bi brazo derecho/izquierdo, pd/pi pierna); de frente, la derecha de la persona queda a la izquierda de la pantalla
+    const F = c.falta || {};
+    const faltaB = (lado) => !!F[(lado < 0) !== atras ? 'bd' : 'bi'], faltaP = (lado) => !!F[(lado < 0) !== atras ? 'pd' : 'pi'];
     let s = fotoDe(c, o) || atras || ((window.CARA || window.AVATAAARS) && !o.dibujoSimple) ? '' : `<g transform="translate(0,${n(headY)})">${peloDetras(c.pelo, r, c.colorPelo || '#3b2414')}</g>`;
     if (acc.mochila && !atras) s += `<rect x="${n(-tw * 1.12)}" y="${n(shY - 2)}" width="${n(tw * 2.24)}" height="${n(torso * 0.85)}" rx="${n(tw * 0.4)}" fill="${osc(ca, 0.8)}"/>`;
     if (sup === 'capa' && !atras) s += `<path d="M ${n(-tw * 0.9)} ${n(shY)} L ${n(tw * 0.9)} ${n(shY)} L ${n(tw * 1.5)} ${n(hipY + leg * 0.6)} L ${n(-tw * 1.5)} ${n(hipY + leg * 0.6)} Z" fill="${osc(cs, 0.8)}"/>`;
+    const ayudas = !o.sinAyudas && !atras;
+    // silla de ruedas (detrás del cuerpo): respaldo, asiento, ruedas grandes a los lados, ruedecitas y reposapiés
+    // silla de ruedas, vista de frente: empuñaduras sobre los hombros, respaldo, ruedas grandes por fuera de los brazos
+    // con su aro, reposapiernas con cincha y reposapiés; las ruedecitas delanteras van delante de las piernas (más abajo)
+    const silla = ayudas && acc.silla && sentado ? (() => { const Rw = Math.max(leg * 1.0, torso * 0.66); return { Rw, xw: tw + aw + Rw * 0.12, met: '#9aa6b2', metO: '#6b7785', neu: '#2b3138', tela: '#33414f' }; })() : null;
+    if (silla) {
+      const { Rw, xw, met, metO, neu, tela } = silla, yTop = shY - torso * 0.22;
+      // respaldo y empuñaduras
+      s += `<rect x="${n(-tw * 0.98)}" y="${n(yTop + 6)}" width="${n(tw * 1.96)}" height="${n(hipY - yTop)}" rx="${n(tw * 0.18)}" fill="${tela}"/>`;
+      s += [-1, 1].map((k) => `<path d="M ${n(k * tw * 0.98)} ${n(hipY + 4)} L ${n(k * tw * 0.98)} ${n(yTop)}" stroke="${met}" stroke-width="5" stroke-linecap="round"/>` +
+        `<path d="M ${n(k * tw * 0.98)} ${n(yTop)} L ${n(k * tw * 1.18)} ${n(yTop - 6)}" stroke="${neu}" stroke-width="7" stroke-linecap="round"/>`).join('');
+      // ruedas grandes: neumático, llanta, radios y aro para empujar
+      s += [-1, 1].map((k) => { const cx = k * xw, cy = -Rw, rx = Rw * 0.36;
+        return `<ellipse cx="${n(cx)}" cy="${n(cy)}" rx="${n(rx)}" ry="${n(Rw)}" fill="${neu}"/>` +
+          `<ellipse cx="${n(cx)}" cy="${n(cy)}" rx="${n(rx * 0.78)}" ry="${n(Rw * 0.86)}" fill="#e9eef2"/>` +
+          [0, 30, 60, 90, 120, 150].map((a) => { const t = a * Math.PI / 180; return `<path d="M ${n(cx - Math.cos(t) * rx * 0.76)} ${n(cy - Math.sin(t) * Rw * 0.84)} L ${n(cx + Math.cos(t) * rx * 0.76)} ${n(cy + Math.sin(t) * Rw * 0.84)}" stroke="${met}" stroke-width="1.2"/>`; }).join('') +
+          `<ellipse cx="${n(cx)}" cy="${n(cy)}" rx="${n(rx * 0.22)}" ry="${n(Rw * 0.16)}" fill="${metO}"/>` +
+          `<ellipse cx="${n(cx + k * rx * 0.3)}" cy="${n(cy)}" rx="${n(rx * 0.72)}" ry="${n(Rw * 0.8)}" fill="none" stroke="${metO}" stroke-width="2.5"/>`; }).join('');
+      // chasis: travesaño bajo el asiento hasta las ruedas
+      s += `<rect x="${n(-xw)}" y="${n(hipY + 2)}" width="${n(xw * 2)}" height="6" rx="3" fill="${met}"/>`;
+      // reposapiernas: tubos y cincha detrás de las piernas, reposapiés bajo los zapatos
+      s += [-1, 1].map((k) => `<path d="M ${n(k * tw * 0.95)} ${n(hipY + 4)} L ${n(k * tw * 1.0)} ${n(-6)}" stroke="${met}" stroke-width="4" stroke-linecap="round"/>`).join('');
+      s += `<rect x="${n(-tw * 0.95)}" y="${n(hipY + leg * 0.45)}" width="${n(tw * 1.9)}" height="${n(Math.max(6, leg * 0.16))}" rx="3" fill="${tela}"/>`;
+      s += [-1, 1].map((k) => `<rect x="${n(k > 0 ? tw * 0.02 : -tw * 1.08)}" y="-5" width="${n(tw * 1.06)}" height="6" rx="2" fill="${metO}"/>`).join('');
+    }
     // piernas
     const lw = tw * 0.78;
     const pantalon = inf === 'falda' || sup === 'vestido' ? piel : ci;
     const lapH = leg * 0.5;
     const lapCol = sup === 'vestido' ? cs : inf === 'falda' ? ci : ci;
+    const protP = (x0, yIni) => { const yR = yIni, met = '#9aa6b2', enc = '#4a5562', ws = lw * 0.86;
+      return `<rect x="${n(x0 + (lw - ws) / 2)}" y="${n(yR)}" width="${n(ws)}" height="${n(Math.max(8, -yR * 0.32))}" rx="${n(ws * 0.35)}" fill="${enc}"/>` +
+        `<rect x="${n(x0 + lw * 0.37)}" y="${n(yR + Math.max(8, -yR * 0.32) - 2)}" width="${n(lw * 0.26)}" height="${n(-yR - Math.max(8, -yR * 0.32) - 4)}" rx="2" fill="${met}"/>` +
+        `<rect x="${n(x0 + lw * 0.3)}" y="${n(yR + Math.max(8, -yR * 0.32) + 1)}" width="${n(lw * 0.4)}" height="4" rx="2" fill="${osc(met, 0.8)}"/>`; };
     for (const x0 of [-tw * 0.88, tw * 0.1]) {
-      if (sentado) {
+      const conProt = acc.protesisPierna && x0 > 0;
+      if (faltaP(x0 < 0 ? -1 : 1)) {
+        // muñón: el pantalón cerrado justo bajo la cadera (sentado lo tapa el regazo); con prótesis, la prótesis desde ahí
+        const yM = hipY + leg * (sentado ? 0.3 : 0.2);
+        if (!sentado) s += `<rect x="${n(x0)}" y="${n(hipY)}" width="${n(lw)}" height="${n(yM - hipY)}" rx="${n(lw * 0.45)}" fill="${inf === 'corto' && sup !== 'vestido' ? ci : pantalon}"/>`;
+        if (conProt) { s += protP(x0, yM - 2); s += `<ellipse cx="${n(x0 + lw / 2 + 3)}" cy="-4" rx="${n(lw * 0.64)}" ry="7" fill="${c.zapatos || '#e94f37'}"/>`; }
+        continue;
+      }
+      if (sentado && conProt) {
+        const y0 = hipY + lapH * 0.6;
+        s += protP(x0, y0);
+      } else if (conProt) {
+        const rod = hipY + leg * 0.52;
+        s += `<rect x="${n(x0)}" y="${n(hipY)}" width="${n(lw)}" height="${n(rod - hipY)}" rx="5" fill="${inf === 'corto' && sup !== 'vestido' ? piel : pantalon}"/>`;
+        if (inf === 'corto' && sup !== 'vestido') s += `<rect x="${n(x0 - 1)}" y="${n(hipY)}" width="${n(lw + 2)}" height="${n(leg * 0.45)}" rx="4" fill="${ci}"/>`;
+        s += protP(x0, rod - 2);
+      } else if (sentado) {
         const piernaCol = inf === 'largo' || inf === 'chandal' ? (sup === 'vestido' ? piel : ci) : piel;
         s += `<rect x="${n(x0 + lw * 0.1)}" y="${n(hipY + lapH * 0.6)}" width="${n(lw * 0.8)}" height="${n(leg - lapH * 0.6)}" rx="5" fill="${piernaCol}"/>`;
       } else if (inf === 'corto' && sup !== 'vestido') {
@@ -478,6 +527,8 @@
       s += `<path d="M 0 ${n(hipY)} L 0 ${n(hipY + lapH - 8)}" stroke="${osc(lapCol, 0.8)}" stroke-width="2"/>`;
       s += `<ellipse cx="${n(-tw * 0.5)}" cy="${n(hipY + lapH - 8)}" rx="${n(tw * 0.42)}" ry="${n(lapH * 0.22)}" fill="${osc(lapCol, 1.08)}"/><ellipse cx="${n(tw * 0.5)}" cy="${n(hipY + lapH - 8)}" rx="${n(tw * 0.42)}" ry="${n(lapH * 0.22)}" fill="${osc(lapCol, 1.08)}"/>`;
     }
+    // ruedecitas delanteras (delante de las piernas)
+    if (silla) s += [-1, 1].map((k) => { const x = k * (tw * 1.12); return `<path d="M ${n(x)} ${n(-22)} L ${n(x)} ${n(-14)}" stroke="${silla.met}" stroke-width="3"/><ellipse cx="${n(x)}" cy="-8" rx="4" ry="8" fill="${silla.neu}"/>`; }).join('');
     const falda = (col, largo) => `<path d="M ${n(-tw * 0.92)} ${n(hipY - 3)} L ${n(tw * 0.92)} ${n(hipY - 3)} L ${n(tw * 1.28)} ${n(hipY + leg * largo)} L ${n(-tw * 1.28)} ${n(hipY + leg * largo)} Z" fill="${col}"/>`;
     if (inf === 'falda' && sup !== 'vestido' && !sentado) s += falda(ci, 0.42);
     // tronco
@@ -560,8 +611,11 @@
     const al = o.alcanza || {};
     const ik = (lado, spec) => brazoIK(g, lado, spec, mangaCorta ? piel : manga, cs, piel, mangaCorta);
     // Primero los brazos normales, luego la capa (manchas, tiritas) y encima los brazos que alcanzan algo.
-    if (!al.izq) s += brazoV(-tw - aw + 3, acc.peluche);
-    if (al.der) { /* va después */ }
+    const munon = (X) => `<rect x="${n(X)}" y="${n(shY + 1)}" width="${n(aw + 2)}" height="${n(armL * 0.3)}" rx="${n(aw / 2)}" fill="${cs}"/>`;
+    if (faltaB(-1)) s += munon(-tw - aw + 2);
+    else if (!al.izq) s += brazoV(-tw - aw + 3, acc.peluche);
+    if (faltaB(1)) s += munon(tw - 4);
+    else if (al.der) { /* va después */ }
     else if (brazo === 'extendido') {
       const x = tw - 3, y = shY + 5;
       s += `<rect x="${n(x)}" y="${n(y)}" width="${n(armL)}" height="${n(aw)}" rx="${n(aw / 2)}" fill="${mangaCorta ? piel : manga}"/>`;
@@ -575,9 +629,91 @@
     }
     s += o.capa || '';
     let ikS = '';
-    if (al.izq) ikS += ik(-1, al.izq);
-    if (al.der) ikS += ik(1, al.der);
-    if (acc.pulsera) s += `<rect x="${n(-tw - aw + 1)}" y="${n(shY + armL - 6)}" width="${n(aw + 4)}" height="5" rx="2" fill="${ca}"/>`;
+    if (al.izq && !faltaB(-1)) ikS += ik(-1, al.izq);
+    if (al.der && !faltaB(1)) ikS += ik(1, al.der);
+    // ayudas en las manos: muletas (las dos), bastón (derecha) y prótesis de brazo (izquierda); solo con los brazos colgando
+    const manoY = shY + 3 + armL, mIz = -tw - aw / 2 + 3, mDe = tw + aw / 2 - 3, libreDe = !al.der && brazo === 'normal' && !faltaB(1), libreIz = !al.izq && !faltaB(-1);
+    if (ayudas && acc.muletas) {
+      const met = '#8a96a3', gom = '#2f3640';
+      [[-1, mIz, libreIz], [1, mDe, libreDe]].forEach(([k, hx, libre]) => { if (!libre) return; const x = hx + k * aw * 0.75, yC = manoY - armL * 0.42;
+        s += `<path d="M ${n(x)} -2 L ${n(x)} ${n(yC)}" stroke="${met}" stroke-width="${n(Math.max(3, aw * 0.28))}" stroke-linecap="round"/>` +
+          `<path d="M ${n(x)} ${n(manoY)} L ${n(hx)} ${n(manoY)}" stroke="${gom}" stroke-width="${n(Math.max(3, aw * 0.32))}" stroke-linecap="round"/>` +
+          `<path d="M ${n(x)} ${n(yC + 2)} Q ${n(x - k * aw * 0.9)} ${n(yC + 6)} ${n(hx - k * aw * 0.55)} ${n(yC - 2)}" stroke="${met}" stroke-width="${n(Math.max(3, aw * 0.26))}" fill="none" stroke-linecap="round"/>` +
+          `<rect x="${n(x - 3)}" y="-6" width="6" height="6" rx="2" fill="${gom}"/>`; });
+    }
+    if (ayudas && acc.baston && libreDe) {
+      const x = mDe + aw * 0.55, col = '#7a4a2c';
+      s += `<path d="M ${n(x)} -2 L ${n(x)} ${n(manoY)} Q ${n(x)} ${n(manoY - aw * 1.4)} ${n(x - aw * 1.1)} ${n(manoY - aw * 1.2)}" stroke="${col}" stroke-width="${n(Math.max(3, aw * 0.3))}" fill="none" stroke-linecap="round"/>` +
+        `<rect x="${n(x - 3)}" y="-6" width="6" height="6" rx="2" fill="#2f3640"/><circle cx="${n(mDe)}" cy="${n(manoY)}" r="${n(aw * 0.62)}" fill="${piel}"/>`;
+    }
+    if (acc.protesisBrazo && !al.izq) {
+      const x = -tw - aw + 3, y0 = shY + 3 + armL * (faltaB(-1) ? 0.27 : 0.5), enc = '#4a5562', met = '#9aa6b2';
+      s += `<rect x="${n(x - 1)}" y="${n(y0)}" width="${n(aw + 2)}" height="${n(manoY - y0)}" rx="${n(aw * 0.4)}" fill="${enc}"/>` +
+        `<rect x="${n(x - 1)}" y="${n(y0)}" width="${n(aw + 2)}" height="4" rx="2" fill="${met}"/>` +
+        `<rect x="${n(mIz - aw * 0.55)}" y="${n(manoY - 2)}" width="${n(aw * 1.1)}" height="${n(aw * 0.9)}" rx="${n(aw * 0.3)}" fill="${met}"/>` +
+        [-0.3, 0, 0.3].map((d) => `<rect x="${n(mIz + d * aw - aw * 0.11)}" y="${n(manoY + aw * 0.6)}" width="${n(aw * 0.22)}" height="${n(aw * 0.55)}" rx="${n(aw * 0.11)}" fill="${osc(met, 0.85)}"/>`).join('') +
+        `<circle cx="${n(mIz)}" cy="${n(manoY + aw * 0.25)}" r="${n(aw * 0.16)}" fill="#3a7bd5"/>`;
+    }
+    // objetos en la mano: tablet (con pictogramas), teléfono y karaoke de juguete naranja con micrófono
+    if (!atras && (acc.tablet || acc.telefono || acc.karaoke)) {
+      const izq = libreIz && !acc.peluche, der = libreDe && !acc.baston && !acc.muletas && !(ayudas && acc.muletas);
+      const libres = { izq: izq && !(ayudas && acc.muletas), der };
+      const pon = (pref) => { for (const l of pref) if (libres[l]) { libres[l] = false; return l; } return 'suelo'; };
+      const sitio = { tablet: acc.tablet && pon(['izq', 'der']), telefono: acc.telefono && pon(['der', 'izq']), karaoke: acc.karaoke && pon(['der', 'izq']) };
+      let suelo = 0;
+      const xy = (l) => l === 'izq' ? [mIz, manoY] : l === 'der' ? [mDe, manoY] : [tw * (1.5 + 1.1 * suelo++) * (suelo % 2 ? 1 : -1), 0];
+      const mano = (x, y) => `<circle cx="${n(x)}" cy="${n(y)}" r="${n(aw * 0.62)}" fill="${piel}"/>`;
+      const u = aw;
+      if (sitio.tablet) { const [x, y] = xy(sitio.tablet), w = u * 2.3, h = u * 3.1, enSuelo = sitio.tablet === 'suelo', cx = x, cy = enSuelo ? -h / 2 - 2 : y + h * 0.28;
+        const cols = ['#e94f37', '#f2c94c', '#27ae60', '#2d9cdb', '#9b51e0', '#f2994a'];
+        let g = `<rect x="${n(-w / 2)}" y="${n(-h / 2)}" width="${n(w)}" height="${n(h)}" rx="${n(u * 0.3)}" fill="#263238"/><rect x="${n(-w / 2 + u * 0.18)}" y="${n(-h / 2 + u * 0.22)}" width="${n(w - u * 0.36)}" height="${n(h - u * 0.44)}" rx="${n(u * 0.1)}" fill="#eef6fb"/>`;
+        for (let i = 0; i < 6; i++) { const cw = (w - u * 0.7) / 2, ch = (h - u * 0.9) / 3; g += `<rect x="${n(-w / 2 + u * 0.3 + (i % 2) * (cw + u * 0.1))}" y="${n(-h / 2 + u * 0.35 + Math.floor(i / 2) * (ch + u * 0.1))}" width="${n(cw)}" height="${n(ch)}" rx="${n(u * 0.08)}" fill="${cols[i]}" opacity="0.85"/>`; }
+        s += `<g transform="translate(${n(cx)},${n(cy)}) rotate(${enSuelo ? 0 : sitio.tablet === 'izq' ? -8 : 8})">${g}</g>` + (enSuelo ? '' : mano(x, y)); }
+      if (sitio.telefono) { const [x, y] = xy(sitio.telefono), w = u * 1.05, h = u * 1.9, enSuelo = sitio.telefono === 'suelo', cy = enSuelo ? -h / 2 - 2 : y - h * 0.15;
+        s += `<g transform="translate(${n(x)},${n(cy)}) rotate(${enSuelo ? 0 : sitio.telefono === 'der' ? 12 : -12})"><rect x="${n(-w / 2)}" y="${n(-h / 2)}" width="${n(w)}" height="${n(h)}" rx="${n(u * 0.18)}" fill="#1f2933"/><rect x="${n(-w / 2 + u * 0.1)}" y="${n(-h / 2 + u * 0.2)}" width="${n(w - u * 0.2)}" height="${n(h - u * 0.4)}" rx="${n(u * 0.06)}" fill="#7cc4ef"/><circle cy="${n(h / 2 - u * 0.1)}" r="${n(u * 0.05)}" fill="#55606b"/></g>` + (enSuelo ? '' : `<circle cx="${n(x)}" cy="${n(y + u * 0.25)}" r="${n(aw * 0.62)}" fill="${piel}"/>`); }
+      if (sitio.karaoke) { const [x, y] = xy(sitio.karaoke), w = u * 2.6, h = u * 2.2, enSuelo = sitio.karaoke === 'suelo', cy = enSuelo ? -h / 2 - 2 : y + h * 0.62, k = sitio.karaoke === 'izq' ? -1 : 1;
+        const naranja = '#f2994a', osc2 = '#d9772a';
+        let g = `<path d="M ${n(-w * 0.28)} ${n(-h / 2)} Q 0 ${n(-h / 2 - u * 0.9)} ${n(w * 0.28)} ${n(-h / 2)}" stroke="${osc2}" stroke-width="${n(u * 0.22)}" fill="none" stroke-linecap="round"/>` +
+          `<rect x="${n(-w / 2)}" y="${n(-h / 2)}" width="${n(w)}" height="${n(h)}" rx="${n(u * 0.35)}" fill="${naranja}" stroke="${osc2}" stroke-width="1.5"/>` +
+          `<circle cy="${n(u * 0.12)}" r="${n(h * 0.3)}" fill="#3b4652"/><circle cy="${n(u * 0.12)}" r="${n(h * 0.17)}" fill="#596673"/><circle cy="${n(u * 0.12)}" r="${n(h * 0.06)}" fill="#2a323a"/>` +
+          [-0.32, 0, 0.32].map((d) => `<circle cx="${n(d * w)}" cy="${n(-h * 0.36)}" r="${n(u * 0.09)}" fill="${['#f2c94c', '#27ae60', '#e94f37'][Math.round(d / 0.32) + 1]}"/>`).join('');
+        // micrófono pequeño con su cable
+        const mx = k * w * 0.78, my = -h * 0.95;
+        g += `<path d="M ${n(k * w * 0.45)} ${n(h * 0.25)} Q ${n(k * w * 0.95)} ${n(h * 0.4)} ${n(mx)} ${n(my + u * 0.7)}" stroke="#3b4652" stroke-width="1.4" fill="none"/>` +
+          `<rect x="${n(mx - u * 0.13)}" y="${n(my)}" width="${n(u * 0.26)}" height="${n(u * 0.95)}" rx="${n(u * 0.1)}" fill="${osc2}"/><circle cx="${n(mx)}" cy="${n(my)}" r="${n(u * 0.36)}" fill="#c9d1d9" stroke="#8a96a3" stroke-width="1"/>`;
+        s += `<g transform="translate(${n(x)},${n(cy)})">${g}</g>` + (enSuelo ? '' : mano(x, y + u * 0.15)); }
+    }
+    // bolsa de ostomía (abajo, a la derecha de la persona: izquierda de la pantalla)
+    if (acc.ostomia && !atras) {
+      const bx = -tw * 0.42, by = hipY - torso * 0.32, bw = tw * 0.62, bh = torso * 0.42;
+      s += `<path d="M ${n(bx - bw / 2)} ${n(by)} Q ${n(bx - bw / 2)} ${n(by + bh)} ${n(bx)} ${n(by + bh)} Q ${n(bx + bw / 2)} ${n(by + bh)} ${n(bx + bw / 2)} ${n(by)} Q ${n(bx)} ${n(by - bh * 0.25)} ${n(bx - bw / 2)} ${n(by)} Z" fill="#efe3cf" stroke="#c9b48f" stroke-width="1.5" opacity="0.95"/>` +
+        `<circle cx="${n(bx)}" cy="${n(by + bh * 0.08)}" r="${n(bw * 0.2)}" fill="#fff" stroke="#c9b48f" stroke-width="1.5"/><circle cx="${n(bx)}" cy="${n(by + bh * 0.08)}" r="${n(bw * 0.09)}" fill="#e8b4a0"/>` +
+        `<rect x="${n(bx - bw * 0.18)}" y="${n(by + bh - 4)}" width="${n(bw * 0.36)}" height="5" rx="2" fill="#c9b48f"/>`;
+    }
+    // reservorio (portacath): apósito transparente con el puerto bajo la piel, arriba del pecho (derecha de la persona)
+    const port = acc.portacath && !atras ? [-tw * 0.45, shY + torso * 0.2] : null;
+    if (port) {
+      const [px, py] = port, d = tw * 0.42;
+      s += `<rect x="${n(px - d / 2)}" y="${n(py - d / 2)}" width="${n(d)}" height="${n(d)}" rx="${n(d * 0.15)}" fill="#ffffff" opacity="0.75" stroke="#b8c4cf" stroke-width="1.2"/>` +
+        `<circle cx="${n(px)}" cy="${n(py)}" r="${n(d * 0.22)}" fill="${osc(piel, 0.88)}" stroke="${osc(piel, 0.7)}" stroke-width="1.2"/><circle cx="${n(px)}" cy="${n(py)}" r="${n(d * 0.08)}" fill="#7a8a99"/>`;
+    }
+    // gotero: palo con ruedas, bolsa de suero, cámara de goteo y el tubo hasta el reservorio o hasta el antebrazo
+    if (ayudas && acc.gotero) {
+      const gx = silla ? silla.xw + silla.Rw * 0.36 + tw * 0.22 : tw * 1.75, top = headY - r * 0.55, met = '#9aa6b2';
+      const bw = tw * 0.55, bh = torso * 0.42, cy = top + 10 + bh / 2;
+      let g = `<path d="M ${n(gx)} -6 L ${n(gx)} ${n(top)}" stroke="${met}" stroke-width="4" stroke-linecap="round"/><path d="M ${n(gx - tw * 0.3)} ${n(top + 2)} L ${n(gx + tw * 0.3)} ${n(top + 2)}" stroke="${met}" stroke-width="3" stroke-linecap="round"/>` +
+        [-1, 0, 1].map((k) => `<path d="M ${n(gx)} -8 L ${n(gx + k * tw * 0.4)} -3" stroke="${met}" stroke-width="3"/><circle cx="${n(gx + k * tw * 0.4)}" cy="-3" r="3.5" fill="#2b3138"/>`).join('');
+      g += `<path d="M ${n(gx - bw * 0.3)} ${n(top + 2)} L ${n(gx - bw * 0.2)} ${n(top + 10)} M ${n(gx + bw * 0.3)} ${n(top + 2)} L ${n(gx + bw * 0.2)} ${n(top + 10)}" stroke="${met}" stroke-width="1.5"/>` +
+        `<rect x="${n(gx - bw / 2)}" y="${n(top + 10)}" width="${n(bw)}" height="${n(bh)}" rx="${n(bw * 0.25)}" fill="#e8f4fb" stroke="#9cc3d8" stroke-width="1.5"/>` +
+        `<rect x="${n(gx - bw / 2 + 2)}" y="${n(top + 10 + bh * 0.35)}" width="${n(bw - 4)}" height="${n(bh * 0.6)}" rx="${n(bw * 0.2)}" fill="#bfe3f2"/>` +
+        `<rect x="${n(gx - 3)}" y="${n(top + 10 + bh)}" width="6" height="12" rx="2" fill="#e8f4fb" stroke="#9cc3d8" stroke-width="1.2"/><circle cx="${n(gx)}" cy="${n(top + 10 + bh + 7)}" r="1.6" fill="#5aa9d6"/>`;
+      const desde = [gx, top + 10 + bh + 12];
+      const hasta = port || [mDe - aw * 0.1, shY + 3 + armL * 0.62];
+      g += `<path d="M ${n(desde[0])} ${n(desde[1])} C ${n(desde[0])} ${n(desde[1] + torso * 0.5)} ${n(hasta[0] + (port ? tw * 0.9 : aw * 1.5))} ${n(hasta[1] + torso * 0.25)} ${n(hasta[0])} ${n(hasta[1])}" stroke="#9cc3d8" stroke-width="2" fill="none"/>`;
+      if (!port) g += `<rect x="${n(hasta[0] - aw * 0.45)}" y="${n(hasta[1] - aw * 0.3)}" width="${n(aw * 0.9)}" height="${n(aw * 0.6)}" rx="2" fill="#ffffff" stroke="#b8c4cf" stroke-width="1"/>`;
+      s += g;
+    }
+    if (acc.pulsera && !faltaB(-1)) s += `<rect x="${n(-tw - aw + 1)}" y="${n(shY + armL - 6)}" width="${n(aw + 4)}" height="5" rx="2" fill="${ca}"/>`;
     if (acc.mochila && !atras) s += `<path d="M ${n(-tw * 0.65)} ${n(shY)} L ${n(-tw * 0.6)} ${n(shY + torso * 0.8)} M ${n(tw * 0.65)} ${n(shY)} L ${n(tw * 0.6)} ${n(shY + torso * 0.8)}" stroke="${ca}" stroke-width="5" stroke-linecap="round"/>`;
     // cuello y cabeza
     if (atras || !window.CARAIMG || fotoDe(c, o) || o.dibujoSimple) s += `<rect x="${n(-tw * 0.26)}" y="${n(shY - 8)}" width="${n(tw * 0.52)}" height="12" fill="${osc(piel, 0.93)}"/>`;
@@ -585,6 +721,15 @@
       if (acc.fonendo !== false) s += `<path d="M ${n(-tw * 0.35)} ${n(shY)} Q ${n(-tw * 0.55)} ${n(shY + torso * 0.5)} ${n(-tw * 0.1)} ${n(shY + torso * 0.62)} M ${n(tw * 0.35)} ${n(shY)} Q ${n(tw * 0.5)} ${n(shY + torso * 0.3)} ${n(tw * 0.2)} ${n(shY + torso * 0.42)}" stroke="#333" stroke-width="3.5" fill="none"/><circle cx="${n(-tw * 0.1)}" cy="${n(shY + torso * 0.65)}" r="6" fill="#9aa5b1" stroke="#333" stroke-width="2"/>`;
     }
     s += `<g transform="translate(0,${n(headY)})">${cabeza(c, { ...o, sinDetras: true })}</g>`;
+    // respirador (oxígeno): gafas nasales por detrás de las orejas, el tubo baja por el costado hasta la bombona del suelo
+    if (acc.respirador && !atras) {
+      const q = geoSAAC(c, r), Y = (v) => n(headY + q.cy + q.R * v), X = (v) => n(q.R * v), tubo = '#bfe3f2', bd = '#7fb9d1', sw = n(Math.max(1.6, q.R * 0.05));
+      const bx = silla ? -silla.xw - silla.Rw * 0.36 - tw * 0.6 : -tw * 1.75, bw = tw * 0.5, bh = torso * 0.62;
+      let t = [-1, 1].map((k) => `<path d="M ${X(k * 0.86)} ${Y(0.1)} Q ${X(k * 0.55)} ${Y(0.5)} ${X(k * 0.08)} ${Y(0.36)}" stroke="${bd}" stroke-width="${n(+sw + 1.2)}" fill="none" stroke-linecap="round"/><path d="M ${X(k * 0.86)} ${Y(0.1)} Q ${X(k * 0.55)} ${Y(0.5)} ${X(k * 0.08)} ${Y(0.36)}" stroke="${tubo}" stroke-width="${sw}" fill="none" stroke-linecap="round"/>`).join('');
+      t += `<path d="M ${X(-0.86)} ${Y(0.1)} Q ${X(-0.95)} ${Y(0.9)} ${n(-tw * 0.95)} ${n(shY + 6)} Q ${n(-tw * 1.45)} ${n(shY + torso)} ${n(bx + bw / 2)} ${n(-bh - 10)}" stroke="${bd}" stroke-width="${sw}" fill="none" stroke-linecap="round"/>`;
+      t += `<rect x="${n(bx)}" y="${n(-bh - 6)}" width="${n(bw)}" height="${n(bh)}" rx="${n(bw * 0.45)}" fill="#f4f6f8" stroke="#9aa6b2" stroke-width="1.5"/><rect x="${n(bx)}" y="${n(-bh - 6)}" width="${n(bw)}" height="${n(bh * 0.22)}" rx="${n(bw * 0.45)}" fill="#3aa76d"/><rect x="${n(bx + bw * 0.3)}" y="${n(-bh - 12)}" width="${n(bw * 0.4)}" height="7" rx="2" fill="#8a96a3"/><circle cx="${n(bx + bw * 0.2)}" cy="-4" r="4" fill="#2f3640"/><circle cx="${n(bx + bw * 0.8)}" cy="-4" r="4" fill="#2f3640"/>`;
+      s += t;
+    }
     s += (o.sobreCara || '') + ikS;
     return s;
   }
@@ -676,7 +821,15 @@
   function svgSuelto(c, o = {}, ancho = 220, alto = 340) {
     const p = puntos(c, o);
     const h = p.altura + 20;
-    const k = Math.min(1.25, (alto - 20) / h);
+    let k = Math.min(1.25, (alto - 20) / h);
+    // que quepan a lo ancho la silla de ruedas, la bombona y el gotero
+    const a = c.acc || {};
+    if (a.silla || a.respirador || a.gotero) {
+      const g = geometria(c, o), en = a.silla && g.pose === 'sentado', Rw = Math.max(g.leg * 1.0, g.torso * 0.66), xw = g.tw + g.aw + Rw * 0.12;
+      const lado = en ? xw + Rw * 0.36 : g.tw * 1.3;
+      const izq = a.respirador ? (en ? lado + g.tw * 1.1 : g.tw * 2.0) : lado, der = a.gotero ? (en ? lado + g.tw * 0.55 : g.tw * 2.1) : lado;
+      k = Math.min(k, (ancho / 2 - 6) / Math.max(izq, der));
+    }
     return `<svg viewBox="0 0 ${ancho} ${alto}" xmlns="http://www.w3.org/2000/svg"><ellipse cx="${ancho / 2}" cy="${alto - 12}" rx="${ancho * 0.28}" ry="8" fill="rgba(0,0,0,0.08)"/><g transform="translate(${ancho / 2},${alto - 12}) scale(${n(k)})">${dibujar(c, o)}</g></svg>`;
   }
 
@@ -696,7 +849,7 @@
     inferior: [['largo', 'Pantalón largo'], ['corto', 'Pantalón corto'], ['chandal', 'Chándal'], ['falda', 'Falda']],
     colores: ['#e94f37', '#f2994a', '#f2c94c', '#6fcf97', '#27ae60', '#2d9cdb', '#3a7bd5', '#2f3e5c', '#9b51e0', '#e36fa8', '#ffffff', '#bdbdbd', '#4f4f4f', '#1d1d1d', '#8d6e4f', '#a7d8f0'],
     estampado: ['', '⭐', '🦖', '🚗', '🐶', '⚽', '🌈', '🚀', '❤️', '🦄', '🐾', '🎵'],
-    acc: [['gafas', 'Gafas'], ['gorra', 'Gorra'], ['cascos', 'Cascos antirruido'], ['mochila', 'Mochila'], ['peluche', 'Peluche'], ['lazo', 'Lazo'], ['pendientes', 'Pendientes'], ['pulsera', 'Pulsera'], ['pecas', 'Pecas'], ['mascarilla', 'Mascarilla'], ['gafasSol', 'Gafas de sol'], ['audifono', 'Audífono'], ['diadema', 'Diadema'], ['gorro', 'Gorro de lana']],
+    acc: [['gafas', 'Gafas'], ['gorra', 'Gorra'], ['cascos', 'Cascos antirruido'], ['mochila', 'Mochila'], ['peluche', 'Peluche'], ['lazo', 'Lazo'], ['pendientes', 'Pendientes'], ['pulsera', 'Pulsera'], ['pecas', 'Pecas'], ['mascarilla', 'Mascarilla'], ['gafasSol', 'Gafas de sol'], ['audifono', 'Audífono'], ['diadema', 'Diadema'], ['gorro', 'Gorro de lana'], ['silla', 'Silla de ruedas'], ['muletas', 'Muletas'], ['baston', 'Bastón'], ['protesisPierna', 'Prótesis de pierna'], ['protesisBrazo', 'Prótesis de brazo'], ['respirador', 'Respirador (oxígeno)'], ['tablet', 'Tablet'], ['telefono', 'Teléfono'], ['karaoke', 'Karaoke de juguete'], ['ostomia', 'Bolsa de ostomía'], ['portacath', 'Reservorio (portacath)'], ['gotero', 'Gotero']],
   };
 
   function azar(base = {}) {

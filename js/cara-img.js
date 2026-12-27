@@ -9,9 +9,10 @@
   const n = (v) => Math.round(v * 10) / 10;
   const PIELES = ['#FFE3CD', '#F8CFAF', '#EBB68A', '#D9A069', '#C48550', '#9D673B', '#7E4C2B', '#5F351D'];
   const ALIAS = { contento: 'feliz', calma: 'tranquila', pena: 'triste', mueca: 'dolor' };
+  const VCAPA = { comp_bigote_fino: 38, comp_bigote_grueso: 38 }; // láminas retocadas (sin cejas ni pestañas sueltas)
   const img = (clave, R, extra = '') => {
     const c = CAPAS[clave]; if (!c) return '';
-    return `<image href="img/caras/gen/${clave}.webp?v=37" x="${n(c[0] * R)}" y="${n(c[1] * R)}" width="${n(c[2] * R)}" height="${n(c[3] * R)}" preserveAspectRatio="none"${extra}/>`;
+    return `<image href="img/caras/gen/${clave}.webp?v=${VCAPA[clave] || 37}" x="${n(c[0] * R)}" y="${n(c[1] * R)}" width="${n(c[2] * R)}" height="${n(c[3] * R)}" preserveAspectRatio="none"${extra}/>`;
   };
   // Tinte del pelo: luminancia del pelo original × color pedido.
   const filtros = new Set();
@@ -38,6 +39,9 @@
     return { id, def: `<filter id="${id}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${c.map(fila).join(' ')} 0 0 0 1 0"/></filter>` };
   }
   const BARBA = { sombra: 'barba_sombra', corta: 'barba_sombra', completa: 'barba_completa', larga: 'barba_larga', perilla: 'barba_completa', chivo: 'barba_sombra' };
+  // dónde empieza la boca de cada expresión (en R, medido en las láminas)
+  const BOCA = { abierta: 0.36, aburre: 0.48, cansado: 0.48, dolor: 0.395, dormido: 0.47, duda: 0.43, enfado: 0.435, feliz: 0.36, llora: 0.375, mareo: 0.455, nauseas: 0.375, nervios: 0.405, sonrisa: 0.415, sorpresa: 0.375, susto: 0.38, tapada: 0.425, tranquila: 0.485, triste: 0.455, verguenza: 0.45, vomito: 0.33 };
+  const MAN = { x0: 0.3, y0: 0.5 }, PER = { cy: 0.62, rx: 0.34, ry: 0.36 }, CHI = { cy: 0.8, rx: 0.2, ry: 0.17 };
   // o: { piel (hex o índice), exp, pelo, colorPelo, barba, bigote, colorBarba, acc }
   function cabeza(o = {}, R = 40) {
     let pi = typeof o.piel === 'number' ? o.piel : PIELES.indexOf(String(o.piel || '').toUpperCase());
@@ -91,8 +95,30 @@
     }
     const a = o.acc || {};
     const tinte = (col, clave) => { const f = tintePelo(col, clave); return f ? `<defs>${f.def}</defs>` + img(clave, R, ` filter="url(#${f.id})"`) : img(clave, R); };
-    if (o.barba && BARBA[o.barba]) s += tinte(o.colorBarba || o.colorPelo, 'comp_' + BARBA[o.barba]);
-    if (o.bigote) s += tinte(o.colorBarba || o.colorPelo, o.bigote === 'fino' ? 'comp_bigote_fino' : 'comp_bigote_grueso');
+    // barbas: la lámina de «tres días» vino del color de la piel y el recorte la perdió; todas salen de la completa (o la larga):
+    // de tres días y corta, la misma forma más tenue; perilla (bigote y barbilla) y de chivo (solo barbilla), recortadas
+    if (o.barba && BARBA[o.barba]) {
+      const b = o.barba, g = tinte(o.colorBarba || o.colorPelo, b === 'larga' ? 'comp_barba_larga' : 'comp_barba_completa');
+      // máscara con la silueta de la cara (la lámina en blanco): lo tenue no asoma por debajo de la barbilla
+      const mk = () => { const id = 'mb' + (++nClip); return { id, def: `<filter id="${id}f" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0"/></filter><mask id="${id}" maskUnits="userSpaceOnUse" x="${n(-2 * R)}" y="${n(-2 * R)}" width="${n(4 * R)}" height="${n(2.78 * R)}">${img(`exp_${e}_p${pi}`, R, ` filter="url(#${id}f)"`)}</mask>` }; };
+      if (b === 'sombra' || b === 'corta') { const m = mk(); s += `<defs>${m.def}</defs><g mask="url(#${m.id})" opacity="${b === 'sombra' ? 0.3 : 0.62}">${g}</g>`; }
+      else if (b === 'perilla' || b === 'chivo') {
+        const id = 'cbb' + (++nClip), X = (v) => n(v * R);
+        const forma = b === 'perilla' ? `<ellipse cx="0" cy="${X(PER.cy)}" rx="${X(PER.rx)}" ry="${X(PER.ry)}"/>` : `<ellipse cx="0" cy="${X(CHI.cy)}" rx="${X(CHI.rx)}" ry="${X(CHI.ry)}"/>`;
+        s += `<defs><clipPath id="${id}">${forma}</clipPath></defs><g clip-path="url(#${id})">${g}</g>`;
+      } else s += g;
+    }
+    if (o.bigote) {
+      // el bigote no tapa la boca: si la expresión abre la boca más arriba, se achata desde su borde de arriba (bajo la nariz)
+      const fino = o.bigote === 'fino', arriba = fino ? 0.329 : 0.302, alto = fino ? 0.144 : 0.241;
+      const sy = Math.max(0.5, Math.min(1, ((BOCA[e] || 0.45) + 0.045 - arriba) / alto));
+      s += `<g transform="translate(0 ${n(arriba * R)}) scale(1 ${sy.toFixed(3)}) translate(0 ${n(-arriba * R)})">`;
+      s += tinte(o.colorBarba || o.colorPelo, fino ? 'comp_bigote_fino' : 'comp_bigote_grueso');
+      // manubrio: el grueso con las puntas enroscadas hacia arriba
+      if (o.bigote === 'manubrio') { const X = (v) => n(v * R), col = o.colorBarba || o.colorPelo || '#3b2414';
+        s += [-1, 1].map((k) => `<path d="M ${X(k * MAN.x0)} ${X(MAN.y0)} Q ${X(k * (MAN.x0 + 0.13))} ${X(MAN.y0 + 0.04)} ${X(k * (MAN.x0 + 0.15))} ${X(MAN.y0 - 0.1)} Q ${X(k * (MAN.x0 + 0.15))} ${X(MAN.y0 - 0.16)} ${X(k * (MAN.x0 + 0.09))} ${X(MAN.y0 - 0.14)}" fill="none" stroke="${col}" stroke-width="${Math.max(1, R * 0.055).toFixed(2)}" stroke-linecap="round"/>`).join(''); }
+      s += '</g>';
+    }
     // con gorra o gorro se quita el pelo de arriba: solo asoma lo que cae por debajo (melenas, coletas, trenzas)
     const tapa = a.gorro || a.gorra;
     if (o.pelo && o.pelo !== 'calvo' && o.pelo !== 'hiyab') {

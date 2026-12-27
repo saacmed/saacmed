@@ -388,7 +388,7 @@
     }
     return `<svg viewBox="${n(vx)} ${n(top)} ${n(w)} ${n(h)}" xmlns="http://www.w3.org/2000/svg" class="${cls}"><desc>Animación de SAAC Med · diseño de Santiago Díaz Fandiño (© 2026)</desc>` +
       fa + (entero ? `<ellipse cx="0" cy="0" rx="${n(w * 0.22)}" ry="4" fill="rgba(0,0,0,0.08)"/>` : '') +
-      `<g class="${fc || re.cuerpo || ''}">${re.detras || ''}${AV.dibujar(pc, { boca: re.boca, espalda: atras, alcanza: brazos, capa: re.capa || '', sobreCara: re.cara || '' })}${re.ef}</g>${fd}${badge}</svg>`;
+      `<g class="${fc || re.cuerpo || ''}">${re.detras || ''}${AV.dibujar(pc, { boca: re.boca, espalda: atras, sinAyudas: true, alcanza: brazos, capa: re.capa || '', sobreCara: re.cara || '' })}${re.ef}</g>${fd}${badge}</svg>`;
   }
 
   window.GESTOS = { svg, PORDEF };

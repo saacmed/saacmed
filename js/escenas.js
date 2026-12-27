@@ -115,7 +115,7 @@
     coche_ida: {
       foto: () => 'coche', conFoto: (c) => `<g class="a-bota">${familia(c, 640, 0.95, {}, { brazo: 'saluda' })}</g>`,
       t: 'En el coche', i: '🚗',
-      txt: (c) => `Vamos en el coche al ${c.hosp.nombre}.`,
+      txt: (c) => { const f = COCHE.FRASE[c.coche.tipo]; return f ? f[1].replace('{0}', c.hosp.nombre) : `Vamos en el coche al ${c.hosp.nombre}.`; },
       d: (c) => carretera(c, false),
     },
     llegada: {
@@ -125,7 +125,7 @@
       d: (c) => {
         const t = COCHE.TIPOS[c.coche.tipo] || COCHE.TIPOS.turismo;
         const x = Math.max(160, c.hosp.puertaX - 150);
-        return c.hosp.dibujar() + `<g transform="translate(-40,${S + 40}) scale(0.62)">${COCHE.dibujar(c.coche.tipo, c.coche.color, [])}</g>` +
+        return c.hosp.dibujar() + `<g transform="translate(-40,${S + 40}) scale(${(0.62 * Math.min(1, 340 / t.ancho)).toFixed(3)})">${COCHE.dibujar(c.coche.tipo, c.coche.color, [])}</g>` +
           `<g class="a-camina">` + grupo(c, [x - 50, x + 95, x + 160, x - 115], 0.95) + per(c.prota, x + 20, 1.0, { boca: 'sonrisa' }) + `</g>`;
       },
     },
@@ -305,7 +305,7 @@
     coche_vuelta: {
       foto: () => 'coche', conFoto: (c) => `<g class="a-bota">${familia(c, 640, 0.95, { boca: 'feliz' }, { boca: 'feliz' })}</g>`,
       t: 'Volvemos en coche', i: '🚙',
-      txt: () => 'Volvemos a casa en el coche.',
+      txt: (c) => { const f = c && c.coche && COCHE.FRASE[c.coche.tipo]; return f ? f[3] : 'Volvemos a casa en el coche.'; },
       d: (c) => carretera(c, true),
     },
     casa_llegar: {
@@ -335,7 +335,7 @@
     }
     const t = COCHE.TIPOS[c.coche.tipo] || COCHE.TIPOS.turismo;
     const ocup = ocupantes(c);
-    const k = 1.25;
+    const k = Math.min(1.25, 700 / t.ancho);
     const x0 = 400 - (t.ancho * k) / 2;
     const coche = `<g class="a-traqueteo"><g transform="translate(${vuelta ? x0 + t.ancho * k : x0},${S + 40}) scale(${vuelta ? -k : k},${k})">${COCHE.dibujar(c.coche.tipo, c.coche.color, ocup, { vel: 800 / 4 / k })}</g></g>`;
     return HOSP.cielo('ccar') + HOSP.sol(690, 70) + HOSP.nube(150, 80) + HOSP.nube(480, 60, 0.7) +

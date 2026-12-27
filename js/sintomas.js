@@ -337,7 +337,7 @@
       z += `<ellipse ${clic ? `onclick="SINT.zona('${x.id}')"` : ''} class="zona ${on ? 'on' : ''}" cx="${x.e[0]}" cy="${x.e[1]}" rx="${x.e[2]}" ry="${x.e[3]}"/>`;
       if (on) z += `<g pointer-events="none"><circle cx="${x.e[0]}" cy="${x.e[1]}" r="${n2(7 / k)}" fill="#e0533d" stroke="#fff" stroke-width="${n2(1.5 / k)}"/><text x="${x.e[0]}" y="${x.e[1] + 3.6 / k}" text-anchor="middle" font-size="${n2(10.5 / k)}" font-weight="700" fill="#fff" font-family="Atkinson Hyperlegible, system-ui">!</text></g>`;
     }
-    return `<svg viewBox="0 0 ${W} ${H}" class="cuerpo" xmlns="http://www.w3.org/2000/svg"><ellipse cx="${W / 2}" cy="${H - 12}" rx="${W * 0.25}" ry="8" fill="rgba(0,0,0,0.08)"/><g transform="translate(${W / 2},${H - 12}) scale(${k})">${AV.dibujar(c, { boca, espalda: atras })}${z}</g></svg>`;
+    return `<svg viewBox="0 0 ${W} ${H}" class="cuerpo" xmlns="http://www.w3.org/2000/svg"><ellipse cx="${W / 2}" cy="${H - 12}" rx="${W * 0.25}" ry="8" fill="rgba(0,0,0,0.08)"/><g transform="translate(${W / 2},${H - 12}) scale(${k})">${AV.dibujar(c, { boca, espalda: atras, sinAyudas: true })}${z}</g></svg>`;
   }
   const carita = (c, boca, w = 110) => `<svg viewBox="-60 -60 120 120" width="${w}" height="${w}">${AV.cabeza(c, { boca, sinFoto: true })}</svg>`;
 
