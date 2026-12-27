@@ -1,6 +1,8 @@
 // Animaciones y dibujos de SAAC Med. Diseño y autoría: Santiago Díaz Fandiño (© 2026).
 // SAAC Med · motor de personajes (SVG). Cada personaje se dibuja con el origen en el suelo, entre los pies.
 (function () {
+  // Foto de la cara: la del avatar; al preparar un vídeo con IA, la foto propia para el vídeo si la hay (no cambia el avatar).
+  const fotoDe = (c, o) => (o && o.sinFoto) ? null : ((window.AV_MODO_VIDEO && c.fotoVideo) || c.foto || null);
   const PIEL = ['#FFE3CD', '#F8CFAF', '#EBB68A', '#D9A069', '#C48550', '#9D673B', '#7E4C2B', '#5F351D']; // tonos de la lámina de caras de Santi (27-12-2026)
   const MED = {
     pequeno: { H: 150, r: 34, tw: 22 },
@@ -328,11 +330,12 @@
     // protagonista en las escenas: boca abierta → risa abierta; el resto de caras serias o de molestia → sonrisa
     if (c.positivo) boca = boca === 'abierta' ? 'feliz' : ['sonrisa', 'feliz', 'contento', 'dormido'].includes(boca) ? boca : 'sonrisa';
     if (o.espalda) { const pd = o.dibujoSimple ? null : (cabezaSAAC(c, r, piel, hp, acc, boca, true) ?? cabezaProDetras(c, r, piel, hp, acc)); return pd !== null ? pd : cabezaDetras(c, r, piel, hp, acc); }
-    if (c.foto && !o.sinFoto) {
+    const fotoC = fotoDe(c, o);
+    if (fotoC) {
       // Cara con foto real: círculo recortado con borde blanco (la expresión no cambia).
       const id = 'cf' + (++fotoId), R = r * 1.12;
       return `<defs><clipPath id="${id}"><circle r="${n(R)}"/></clipPath></defs><circle r="${n(R + 2.5)}" fill="#fff"/>` +
-        `<image href="${c.foto}" x="${n(-R)}" y="${n(-R)}" width="${n(R * 2)}" height="${n(R * 2)}" clip-path="url(#${id})" preserveAspectRatio="xMidYMid slice"/>` +
+        `<image href="${fotoC}" x="${n(-R)}" y="${n(-R)}" width="${n(R * 2)}" height="${n(R * 2)}" clip-path="url(#${id})" preserveAspectRatio="xMidYMid slice"/>` +
         `<circle r="${n(R + 1)}" fill="none" stroke="${osc(PIEL[c.piel] || PIEL[2], 0.8)}" stroke-width="1.5"/>`;
     }
     if (!o.dibujoSimple) { const pr = cabezaSAAC(c, r, piel, hp, acc, boca) ?? cabezaPro(c, r, piel, hp, acc, boca); if (pr !== null) return pr; }
@@ -447,7 +450,7 @@
     const brazo = o.brazo || 'normal';
     const sentado = g.pose === 'sentado';
     const atras = !!o.espalda;
-    let s = (c.foto && !o.sinFoto) || atras || ((window.CARA || window.AVATAAARS) && !o.dibujoSimple) ? '' : `<g transform="translate(0,${n(headY)})">${peloDetras(c.pelo, r, c.colorPelo || '#3b2414')}</g>`;
+    let s = fotoDe(c, o) || atras || ((window.CARA || window.AVATAAARS) && !o.dibujoSimple) ? '' : `<g transform="translate(0,${n(headY)})">${peloDetras(c.pelo, r, c.colorPelo || '#3b2414')}</g>`;
     if (acc.mochila && !atras) s += `<rect x="${n(-tw * 1.12)}" y="${n(shY - 2)}" width="${n(tw * 2.24)}" height="${n(torso * 0.85)}" rx="${n(tw * 0.4)}" fill="${osc(ca, 0.8)}"/>`;
     if (sup === 'capa' && !atras) s += `<path d="M ${n(-tw * 0.9)} ${n(shY)} L ${n(tw * 0.9)} ${n(shY)} L ${n(tw * 1.5)} ${n(hipY + leg * 0.6)} L ${n(-tw * 1.5)} ${n(hipY + leg * 0.6)} Z" fill="${osc(cs, 0.8)}"/>`;
     // piernas
@@ -576,7 +579,7 @@
     if (acc.pulsera) s += `<rect x="${n(-tw - aw + 1)}" y="${n(shY + armL - 6)}" width="${n(aw + 4)}" height="5" rx="2" fill="${ca}"/>`;
     if (acc.mochila && !atras) s += `<path d="M ${n(-tw * 0.65)} ${n(shY)} L ${n(-tw * 0.6)} ${n(shY + torso * 0.8)} M ${n(tw * 0.65)} ${n(shY)} L ${n(tw * 0.6)} ${n(shY + torso * 0.8)}" stroke="${ca}" stroke-width="5" stroke-linecap="round"/>`;
     // cuello y cabeza
-    if (atras || !window.CARAIMG || c.foto || o.dibujoSimple) s += `<rect x="${n(-tw * 0.26)}" y="${n(shY - 8)}" width="${n(tw * 0.52)}" height="12" fill="${osc(piel, 0.93)}"/>`;
+    if (atras || !window.CARAIMG || fotoDe(c, o) || o.dibujoSimple) s += `<rect x="${n(-tw * 0.26)}" y="${n(shY - 8)}" width="${n(tw * 0.52)}" height="12" fill="${osc(piel, 0.93)}"/>`;
     if (!atras && (acc.fonendo || sup === 'bata')) {
       if (acc.fonendo !== false) s += `<path d="M ${n(-tw * 0.35)} ${n(shY)} Q ${n(-tw * 0.55)} ${n(shY + torso * 0.5)} ${n(-tw * 0.1)} ${n(shY + torso * 0.62)} M ${n(tw * 0.35)} ${n(shY)} Q ${n(tw * 0.5)} ${n(shY + torso * 0.3)} ${n(tw * 0.2)} ${n(shY + torso * 0.42)}" stroke="#333" stroke-width="3.5" fill="none"/><circle cx="${n(-tw * 0.1)}" cy="${n(shY + torso * 0.65)}" r="6" fill="#9aa5b1" stroke="#333" stroke-width="2"/>`;
     }

@@ -747,3 +747,32 @@ header .logo .marca-sim{width:44px;height:44px;object-fit:contain}
   .vista svg{max-height:calc(100dvh - 120px);width:auto;max-width:100%;margin:0 auto}
   .med-cuerpo svg{max-height:70vh}
 }
+
+/* Recorte de la cara y fotos para el vídeo (27-12-2026) */
+.recorte{max-width:640px}
+.recorte .sub{margin:4px 0 10px}
+.rec-zona{display:flex;gap:14px;align-items:center;justify-content:center}
+.recorte canvas{max-width:400px;flex:1 1 auto;min-width:0}
+.rec-prev{flex:0 0 150px;display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--fondo,#EDF4F6);border-radius:14px;padding:6px}
+.rec-prev svg{width:150px;height:auto;display:block}
+.recorte .zoom{font-size:15px;font-weight:700}
+.recorte .zoom span{min-width:64px;text-align:left}
+.recorte .fila{flex-wrap:wrap}
+.cara-mini{width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid var(--borde);flex:0 0 auto}
+.foto-nec .cara-mini{margin:4px auto}
+.foto-nec .fila{justify-content:center;margin-top:6px}
+@media (max-width:640px){.rec-zona{flex-direction:column}.rec-prev{flex-basis:auto;flex-direction:row}.rec-prev svg{width:90px}.recorte{padding:14px;max-height:100dvh;overflow:auto}}
+
+/* Cuerpo ampliado: botones pequeños dentro de la imagen para que el muñeco ocupe toda la pantalla (Santi, 27-12-2026) */
+.cuerpo-grande{padding:6px}
+.cuerpo-grande .cg-cuerpo{flex:1;margin:0;height:100%;padding:0;border-radius:18px}
+.cg-mini{position:absolute;z-index:3;display:inline-flex;align-items:center;gap:5px;min-height:40px!important;padding:6px 11px;border-radius:999px;border:2px solid var(--borde);background:#fffffff0;color:var(--tinta);font:inherit;font-size:14px;font-weight:800;box-shadow:0 2px 8px #1a455e1f;cursor:pointer}
+.cg-mini svg{width:20px;height:20px}
+.cg-volver{top:14px;left:14px}
+.cg-girar{top:14px;right:14px}
+.cg-listo{bottom:14px;right:14px;background:var(--marca);border-color:var(--marca);color:#fff}
+.cg-listo:disabled{opacity:.45}
+.cuerpo-grande .cg-etq{position:absolute;z-index:3;top:20px;left:50%;transform:translateX(-50%);background:var(--tinta);color:#fff;border-radius:999px;padding:3px 11px;font-size:13px;font-weight:800;pointer-events:none}
+.cuerpo-grande .elegidos{position:absolute;z-index:3;left:14px;right:110px;bottom:16px;margin:0;text-align:left;min-height:0;pointer-events:none}
+.cuerpo-grande .elegidos .etq{font-size:13px}
+.cuerpo-grande .cg-cuerpo .cuerpo{height:100%!important;max-height:none!important;min-height:0!important;width:auto;max-width:100%}

@@ -11,7 +11,7 @@
   let D = {}, NOM = {};
   if (lang !== 'es') {
     try {
-      const x = new XMLHttpRequest(); x.open('GET', `i18n/${lang}.json?v=20`, false); x.send();
+      const x = new XMLHttpRequest(); x.open('GET', `i18n/${lang}.json?v=23`, false); x.send();
       if (x.status === 200) { const j = JSON.parse(x.responseText); D = j.textos || {}; NOM = j.nombres || {}; }
     } catch (e) { D = {}; }
   }

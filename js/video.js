@@ -97,7 +97,8 @@
     return new Promise((ok, mal) => {
       const ctx = C().contexto(h);
       // Imagen fija del comienzo del paso: cada elemento animado se queda en su primer valor.
-      const doc = new DOMParser().parseFromString(ESC.svg(h.pasos[i].e, ctx), 'image/svg+xml');
+      let svgTxt; window.AV_MODO_VIDEO = true; try { svgTxt = ESC.svg(h.pasos[i].e, ctx); } finally { window.AV_MODO_VIDEO = false; }
+      const doc = new DOMParser().parseFromString(svgTxt, 'image/svg+xml');
       doc.querySelectorAll('text').forEach((t) => t.remove());
       doc.querySelectorAll('animate').forEach((a) => { const v = (a.getAttribute('values') || '').split(';')[0]; if (v && a.parentNode) a.parentNode.setAttribute(a.getAttribute('attributeName'), v); a.remove(); });
       doc.querySelectorAll('animateTransform').forEach((a) => a.remove());
@@ -216,7 +217,7 @@
   // ---------- Fotos que hacen falta para esta historia ----------
   function fotosHistoria(h) {
     const ctx = C().contexto(h);
-    const caras = [ctx.prota, ...ctx.acomps].filter(Boolean).map((p) => ({ tipo: 'cara', id: p.id, t: `La cara de ${p.nombre || 'esta persona'}`, d: 'De frente, con buena luz', ok: !!p.foto }));
+    const caras = [ctx.prota, ...ctx.acomps].filter(Boolean).map((p) => ({ tipo: 'cara', id: p.id, t: `La cara de ${p.nombre || 'esta persona'}`, d: 'De frente, con buena luz', ok: !!(p.fotoVideo || p.foto), fv: !!p.fotoVideo, fa: !!p.foto }));
     const nombres = {};
     for (const g of FOTOS.sitios({ ...C().st, hospId: ctx.hosp.id })) for (const [k, , t, d] of g.items) nombres[k] = [t, d];
     const sitios = [];
@@ -281,7 +282,26 @@
     }
     h += `<div class="grupo"><h3>En el reproductor</h3><div class="opc"><button class="${c.usar !== false ? 'sel' : ''}" onclick="VIDEO.pon('usar',true)">Ver los vídeos cuando existan</button><button class="${c.usar === false ? 'sel' : ''}" onclick="VIDEO.pon('usar',false)">Ver siempre los dibujos</button></div></div>
       <p class="sub">Para hacer un vídeo: <a href="#mis">Mis historias</a> › «Vídeo» en la historia que quieras.</p>`;
+    // Lo siguiente, con la cuenta ya conectada: elegir la historia.
+    if (conectado()) {
+      const hs = (C().st.historias || []);
+      const sig = `<section class="q-bloque sig-video"><span class="q-ico">${ICO.h('clapperboard', 28)}</span><div><h2>Ya está conectada. ¿Y ahora?</h2>
+        <ol class="guia"><li>Elige abajo la historia que quieras convertir en vídeo (tiene que estar guardada).</li><li>Si queréis que salgáis vosotros, pon fotos de las caras, del coche y del hospital (opcional).</li><li>Marca los pasos, pulsa «Hacer el vídeo»: antes de gastar nada te dice lo que cuesta y te pide que confirmes.</li><li>Cada clip tarda uno o dos minutos. Cuando esté, al ver la historia sale el vídeo en lugar del dibujo.</li></ol>
+        ${hs.length ? `<div class="opc">${hs.map((x) => `<button onclick="location.hash='#video/${x.id}'">${ICO.h('clapperboard', 18)} ${esc(x.titulo)}</button>`).join('')}</div>`
+        : `<p><b>Aún no hay ninguna historia guardada.</b> Crea una y guárdala; después vuelve aquí.</p><button class="btn pri" onclick="location.hash='#crear'">${ICO.h('plus', 20)}Crear una historia</button>`}</div></section>`;
+      const corte = h.indexOf('</p>') + 4; h = h.slice(0, corte) + sig + h.slice(corte);
+    }
     return h;
+  }
+
+  // Cara para el vídeo: foto propia solo para el vídeo (no toca el avatar) o, si no hay, la del avatar.
+  function caraVideo(f) {
+    const p = C().persona(f.id) || {};
+    const mini = (src) => `<img class="cara-mini" src="${src}" alt="">`;
+    const subir = (t) => `<label class="btn peq ${f.fv ? '' : 'pri'}">${ICO.h('camera', 18)}${t}<input type="file" accept="image/*" hidden onchange="FOTOS.subirCara('${f.id}', this, 'video')"></label>`;
+    if (f.fv) return `${mini(p.fotoVideo)}<small class="listo">Foto solo para el vídeo · el avatar no cambia</small><div class="fila">${subir('Cambiar')}<button class="btn peq" onclick="FOTOS.quitarCara('${f.id}','video')">${ICO.h('x', 18)}Quitar</button></div>`;
+    if (f.fa) return `${mini(p.foto)}<small class="listo">Usa la foto de su avatar</small><div class="fila">${subir('Usar otra solo para el vídeo')}</div>`;
+    return `<small>Sin foto: en el vídeo sale el dibujo.</small><div class="fila">${subir('Poner foto para el vídeo')}</div><small>No cambia su avatar.</small>`;
   }
 
   function vistaHistoria(id) {
@@ -291,7 +311,7 @@
     let s = `<div class="fila" style="justify-content:space-between"><h1>Vídeo · ${esc(h.titulo)}</h1><div class="fila"><button class="btn" onclick="location.hash='#mis'">${ICO.h('arrow-left', 20)}Volver</button>${tieneVideo(h) ? `<button class="btn pri" onclick="ANT.ver('${h.id}')">${ICO.h('play', 20)}Ver con vídeo</button>` : ''}</div></div>`;
     if (!conectado()) return s + `<div class="vacio"><div><b>Falta conectar tu cuenta de vídeo (Google o ElevenLabs)</b><p class="sub">Cada familia usa su propia cuenta.</p><button class="btn pri" onclick="location.hash='#eleven'">Conectar</button></div></div>`;
     const fs = fotosHistoria(h), faltan = fs.filter((f) => !f.ok).length;
-    s += `<h2>1 · Fotos para que salga vuestro mundo</h2><p class="sub">${faltan ? `Faltan ${faltan}. Son opcionales: sin foto, el vídeo sale del dibujo.` : 'Están todas.'}</p><div class="rejilla fotos-nec">${fs.map((f) => `<div class="tarjeta foto-nec ${f.ok ? 'ok' : ''}"><span class="q-ico">${ICO.h(f.ok ? 'check' : f.tipo === 'cara' ? 'user-round' : 'camera', 24)}</span><b>${esc(f.t)}</b><small>${esc(f.d)}</small>${f.ok ? '<small class="listo">Puesta</small>' : f.tipo === 'cara' ? `<button class="btn peq pri" onclick="location.hash='#editar/${f.id}'">Poner su foto</button>` : `<label class="btn peq pri">${ICO.h('camera', 18)}Poner foto<input type="file" accept="image/*" hidden onchange="FOTOS.subirSitio('${f.k}', this)"></label>`}</div>`).join('')}</div>`;
+    s += `<h2>1 · Fotos para que salga vuestro mundo</h2><p class="sub">${faltan ? `Faltan ${faltan}. Son opcionales: sin foto, el vídeo sale del dibujo.` : 'Están todas.'}</p><div class="rejilla fotos-nec">${fs.map((f) => `<div class="tarjeta foto-nec ${f.ok ? 'ok' : ''}"><span class="q-ico">${ICO.h(f.ok ? 'check' : f.tipo === 'cara' ? 'user-round' : 'camera', 24)}</span><b>${esc(f.t)}</b><small>${esc(f.d)}</small>${f.tipo === 'cara' ? caraVideo(f) : f.ok ? '<small class="listo">Puesta</small>' : `<label class="btn peq pri">${ICO.h('camera', 18)}Poner foto<input type="file" accept="image/*" hidden onchange="FOTOS.subirSitio('${f.k}', this)"></label>`}</div>`).join('')}</div>`;
     s += `<h2>2 · Pasos</h2><div class="pasos-video">${h.pasos.map((p, i) => {
       const v = clips[clave(h, i)] || {};
       const est = { completed: ['ok', 'Vídeo listo'], pending: ['esp', 'En cola…'], generating: ['esp', 'Haciéndose…'], enviando: ['esp', 'Enviando…'], failed: ['mal', 'Falló'] }[v.estado] || ['', 'Sin vídeo'];

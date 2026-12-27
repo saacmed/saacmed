@@ -617,12 +617,12 @@
         <div class="elegidos">${a.zona.map((z) => `<span class="etq marca">${esc(nombreZona(c, z))}</span>`).join(' ')}</div>
         <button class="btn pri gordo" ${a.zona.length ? '' : 'disabled'} onclick="SINT.sig()">${ICO.h('check', 24)}Listo</button>
         ${a.zona.length && GESTOS.PORDEF[a.id] ? `<div class="previa">${GESTOS.svg(a.id, c, a.zona[a.zona.length - 1])}</div>` : ''}</div></div>`;
-      if (S.grande) h += `<div class="cuerpo-grande"><div class="cg-barra">
-          <button class="btn gordo" onclick="SINT.ampliar(0)">${ICO.h('minimize-2', 24)}Volver</button>
-          <button class="btn gordo girar" onclick="SINT.girar()">${ICO.h('refresh-cw', 24)}${S.atras ? 'Ver por delante' : 'Darle la vuelta (espalda)'}</button>
-          <span class="cg-etq">${S.atras ? 'Por detrás' : 'Por delante'}</span>
-          <button class="btn pri gordo" ${a.zona.length ? '' : 'disabled'} onclick="SINT.ampliar(0);SINT.sig()">${ICO.h('check', 24)}Listo</button></div>
+      if (S.grande) h += `<div class="cuerpo-grande">
         <div class="vista-cuerpo cg-cuerpo ${S.giro ? 'gira' : ''}">${cuerpo(c, a.zona, a.id === 'dolor' ? 'triste' : 'tranquila', true, 360, 520, S.atras)}</div>
+        <button class="cg-mini cg-volver" aria-label="Volver" onclick="SINT.ampliar(0)">${ICO.h('minimize-2', 20)}<span>Volver</span></button>
+        <span class="cg-etq">${S.atras ? 'Por detrás' : 'Por delante'}</span>
+        <button class="cg-mini cg-girar" aria-label="Darle la vuelta" onclick="SINT.girar()">${ICO.h('refresh-cw', 20)}<span>${S.atras ? 'Delante' : 'Espalda'}</span></button>
+        <button class="cg-mini cg-listo" ${a.zona.length ? '' : 'disabled'} onclick="SINT.ampliar(0);SINT.sig()">${ICO.h('check', 20)}<span>Listo</span></button>
         <div class="elegidos">${a.zona.map((z) => `<span class="etq marca">${esc(nombreZona(c, z))}</span>`).join(' ')}</div></div>`;
     } else if (p === 'cuanto') {
       h += `<h1 class="preg">¿Cuánto?</h1><div class="cuanto">${CUANTO.map((q) => `<button class="${a.cuanto === q.n ? 'sel' : ''}" style="--c:${q.col}" onclick="SINT.cuanto(${q.n})">${carita(c, q.boca)}<b>${q.t}</b><span class="barra-c">${[1, 2, 3, 4, 5].map((k) => `<i class="${k <= q.n ? 'on' : ''}"></i>`).join('')}</span></button>`).join('')}</div>`;
