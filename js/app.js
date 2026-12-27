@@ -258,10 +258,14 @@
     if (v !== 'crear') borrador = v === 'crear' ? borrador : borrador;
     $('#app').innerHTML = (V[v] || V.inicio)(arg);
     if (v === 'editar') encuadrarCara($('#pruebaCara'));
+    altoCab();
     document.querySelectorAll('#nav a').forEach((a) => a.classList.toggle('activo', a.dataset.v === v || (v === 'editar' && a.dataset.v === 'personajes')));
     const nav = $('#nav'); nav.classList.remove('mas-abierto');
     nav.querySelector('.mas').classList.toggle('activo', ['personajes', 'editar', 'coche', 'hospital', 'fotos', 'quienes', 'eleven'].includes(v));
   }
+  // Alto de la cabecera fija: el avatar del editor se pega justo debajo.
+  function altoCab() { const h = document.querySelector('header'); if (h) document.documentElement.style.setProperty('--alto-cab', (getComputedStyle(h).position === 'sticky' ? h.offsetHeight : 0) + 'px'); }
+  addEventListener('resize', altoCab);
   function repintar() { const y = scrollY; pintar(); scrollTo(0, y); }
   addEventListener('hashchange', () => { pintar(); scrollTo(0, 0); });
   document.querySelectorAll('#nav [data-i]').forEach((a) => a.insertAdjacentHTML('afterbegin', ICO.h(a.dataset.i, 20)));

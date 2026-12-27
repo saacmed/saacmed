@@ -776,3 +776,11 @@ header .logo .marca-sim{width:44px;height:44px;object-fit:contain}
 .cuerpo-grande .elegidos{position:absolute;z-index:3;left:14px;right:110px;bottom:16px;margin:0;text-align:left;min-height:0;pointer-events:none}
 .cuerpo-grande .elegidos .etq{font-size:13px}
 .cuerpo-grande .cg-cuerpo .cuerpo{height:100%!important;max-height:none!important;min-height:0!important;width:auto;max-width:100%}
+
+/* Editor en móvil y tablet vertical: el avatar se queda fijo arriba y las opciones pasan por debajo (Santi, 27-12-2026) */
+@media (max-width:860px) and (orientation:portrait){
+  .editor{align-items:start}
+  .editor .vista{position:sticky;top:var(--alto-cab,64px);z-index:4;padding:4px;margin:0 -2px;box-shadow:0 6px 14px #1a455e1f}
+  .editor .vista svg{max-height:27vh;width:auto;max-width:100%;margin:0 auto}
+}
+@media (min-width:641px) and (max-width:860px) and (orientation:portrait){.editor .vista svg{max-height:30vh}}
