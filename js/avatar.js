@@ -307,8 +307,13 @@
     const o = opcSAAC(c, piel, hp, acc, boca);
     const borde = osc(piel, 0.72);
     // cuello (lo tapa el cuerpo por abajo)
-    const cuello = `<rect x="${n(-R * 0.26)}" y="${n(cy + R * 0.6)}" width="${n(R * 0.52)}" height="${n(r * 83 / 76 - cy - R * 0.6 + 2)}" fill="${piel}" stroke="${borde}" stroke-width="${n(R * 0.02)}"/>` + (detras || window.CARAIMG ? '' : `<path d="M ${n(-R * 0.26)} ${n(cy + R * 0.95)} Q 0 ${n(cy + R * 1.1)} ${n(R * 0.26)} ${n(cy + R * 0.95)}" stroke="${osc(piel, 0.88)}" stroke-width="${n(R * 0.08)}" fill="none"/>`);
+    // cuello: solo los lados perfilados (sin raya arriba ni abajo) y un escote curvo sobre la camiseta
+    const yb = r * 83 / 76 + 2, y0 = cy + R * 0.6, xc = R * 0.255;
+    const cuello = (detras || !window.CARAIMG
+      ? `<rect x="${n(-R * 0.26)}" y="${n(y0)}" width="${n(R * 0.52)}" height="${n(yb - y0)}" fill="${piel}" stroke="${borde}" stroke-width="${n(R * 0.02)}"/>`
+      : '') + (detras || window.CARAIMG ? '' : `<path d="M ${n(-R * 0.26)} ${n(cy + R * 0.95)} Q 0 ${n(cy + R * 1.1)} ${n(R * 0.26)} ${n(cy + R * 0.95)}" stroke="${osc(piel, 0.88)}" stroke-width="${n(R * 0.08)}" fill="none"/>`);
     // De frente: las imágenes de Santi (CARAIMG); de espaldas, el dibujo vectorial.
+    if (!detras && window.CARAIMG) o.cuello = { y0: (y0 - cy) / R, yb: (yb - cy) / R, borde };
     const cab = detras ? window.CARA.espalda(o, R) : (window.CARAIMG ? window.CARAIMG.cabeza(o, R) : window.CARA.cabeza(o, R));
     return `${window.CARA.DEFS}${cuello}<g transform="translate(0 ${n(cy)})">${cab}</g>`;
   }
@@ -571,7 +576,7 @@
     if (acc.pulsera) s += `<rect x="${n(-tw - aw + 1)}" y="${n(shY + armL - 6)}" width="${n(aw + 4)}" height="5" rx="2" fill="${ca}"/>`;
     if (acc.mochila && !atras) s += `<path d="M ${n(-tw * 0.65)} ${n(shY)} L ${n(-tw * 0.6)} ${n(shY + torso * 0.8)} M ${n(tw * 0.65)} ${n(shY)} L ${n(tw * 0.6)} ${n(shY + torso * 0.8)}" stroke="${ca}" stroke-width="5" stroke-linecap="round"/>`;
     // cuello y cabeza
-    s += `<rect x="${n(-tw * 0.26)}" y="${n(shY - 8)}" width="${n(tw * 0.52)}" height="12" fill="${osc(piel, 0.93)}"/>`;
+    if (atras || !window.CARAIMG || c.foto || o.dibujoSimple) s += `<rect x="${n(-tw * 0.26)}" y="${n(shY - 8)}" width="${n(tw * 0.52)}" height="12" fill="${osc(piel, 0.93)}"/>`;
     if (!atras && (acc.fonendo || sup === 'bata')) {
       if (acc.fonendo !== false) s += `<path d="M ${n(-tw * 0.35)} ${n(shY)} Q ${n(-tw * 0.55)} ${n(shY + torso * 0.5)} ${n(-tw * 0.1)} ${n(shY + torso * 0.62)} M ${n(tw * 0.35)} ${n(shY)} Q ${n(tw * 0.5)} ${n(shY + torso * 0.3)} ${n(tw * 0.2)} ${n(shY + torso * 0.42)}" stroke="#333" stroke-width="3.5" fill="none"/><circle cx="${n(-tw * 0.1)}" cy="${n(shY + torso * 0.65)}" r="6" fill="#9aa5b1" stroke="#333" stroke-width="2"/>`;
     }

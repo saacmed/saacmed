@@ -11,14 +11,14 @@
   let D = {}, NOM = {};
   if (lang !== 'es') {
     try {
-      const x = new XMLHttpRequest(); x.open('GET', `i18n/${lang}.json?v=15`, false); x.send();
+      const x = new XMLHttpRequest(); x.open('GET', `i18n/${lang}.json?v=20`, false); x.send();
       if (x.status === 200) { const j = JSON.parse(x.responseText); D = j.textos || {}; NOM = j.nombres || {}; }
     } catch (e) { D = {}; }
   }
   document.documentElement.lang = lang;
 
   // Nombres por defecto que la app pone en las frases (se traducen aunque vayan como {n})
-  const NOMBRES_ES = ['La médica', 'El médico', 'La enfermera', 'El enfermero', 'Mamá', 'Papá', 'Abuela', 'Abuelo', 'Peque', 'Mi historia', 'Centro de salud'];
+  const NOMBRES_ES = ['La médica', 'El médico', 'La enfermera', 'El enfermero', 'Mamá', 'Papá', 'Abuela', 'Abuelo', 'Peque', 'El niño', 'La niña', 'El chico', 'La chica', 'La persona joven', 'El paciente', 'La paciente', 'La persona', 'Mi historia', 'Centro de salud'];
   const INLINE = new Set(['B', 'I', 'EM', 'STRONG', 'SMALL', 'A', 'BR', 'U', 'SUP', 'SUB', 'MARK', 'CODE']);
   const SALTA = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'SELECT', 'NOSCRIPT']);
   const ATR = ['title', 'aria-label', 'placeholder', 'alt'];

@@ -665,3 +665,85 @@ header .logo .marca-sim{width:44px;height:44px;object-fit:contain}
 .inf-tar .inf-txt{flex:1;min-width:200px;display:flex;flex-direction:column;gap:3px}
 .inf-tar .fila{margin:0}
 .inf-tar.alerta{border-left:5px solid var(--marca2)}
+/* informes, analíticas y pruebas del protagonista */
+.docs .fila{flex-wrap:wrap;gap:10px}
+.docs label.btn{cursor:pointer}
+.docs-lista{display:grid;gap:12px;margin-top:12px}
+.doc{display:flex;gap:12px;align-items:flex-start;padding:10px;border:2px solid #e4e0d8;border-radius:16px;background:#fff}
+.doc.on{border-color:var(--marca)}
+.doc-mini{flex:none;width:86px;height:86px;border:0;border-radius:12px;background:#f1f5f8;overflow:hidden;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.doc-mini img{width:100%;height:100%;object-fit:cover}
+.doc-pdf{display:flex;flex-direction:column;align-items:center;color:#c0392b;font-size:12px}
+.doc-datos{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.doc-datos input[type=text]{width:100%;font:inherit;font-weight:700;padding:6px 8px;border:1.5px solid #d6dde3;border-radius:10px}
+.doc-datos select,.doc-datos input[type=date]{font:inherit;padding:5px 8px;border:1.5px solid #d6dde3;border-radius:10px;background:#fff}
+.doc-datos .fila{margin:0;gap:8px}
+.doc-incl{display:flex;gap:8px;align-items:center;font-weight:700;color:var(--tinta)}
+.doc-incl input{width:22px;height:22px;accent-color:var(--marca)}
+.mi-docs{display:grid;gap:8px;margin-bottom:10px}
+.mi-doc{display:flex;gap:10px;align-items:center;text-align:left;padding:8px;border:1.5px solid #e4e0d8;border-radius:12px;background:#fff;cursor:pointer;font:inherit}
+.mi-doc img,.mi-doc .doc-pdf{width:54px;height:54px;object-fit:cover;border-radius:8px;flex:none;justify-content:center;background:#f1f5f8}
+.mi-doc > span{display:flex;flex-direction:column}
+.mi-doc small{color:var(--suave)}
+#capa-doc{display:none}
+#capa-doc.abierto{display:flex;position:fixed;inset:0;z-index:2000;background:rgba(20,30,40,.85);padding:16px}
+.doc-visor{flex:1;display:flex;flex-direction:column;background:#fff;border-radius:16px;overflow:hidden}
+.doc-barra{display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid #e4e0d8;flex-wrap:wrap}
+.doc-barra b{flex:1}
+.doc-visor img{flex:1;min-height:0;object-fit:contain;background:#f5f5f5;width:100%}
+.doc-visor iframe{flex:1;border:0;width:100%}
+@media print{.mi-doc{break-inside:avoid}}
+
+.prueba-exp{display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:start}
+.prueba-cara{background:#fff;border:2px solid var(--borde);border-radius:var(--rad);padding:4px}
+.prueba-cara svg{width:100%;height:auto;display:block}
+@media (max-width:520px){.prueba-exp{grid-template-columns:110px 1fr}}
+
+/* ---- Móvil (27-12-2026): que nada se salga de la pantalla y que el muñeco quepa entre las barras ---- */
+@media (max-width:640px){
+  .sint-cab{flex-wrap:wrap;gap:6px 8px}
+  .sint-cab>.btn:first-child{padding:8px 12px;min-height:48px}
+  .sint-tit{min-width:0;font-size:19px;line-height:1.15;gap:6px}
+  .mini-gesto svg{width:54px;height:62px}
+  .sint-cab .ico-btn{width:48px;min-height:48px}
+  .puntos{order:9;flex-basis:100%;justify-content:center;flex-wrap:wrap;gap:5px}
+  .puntos i{width:11px;height:11px}
+  .vista-cuerpo .cuerpo{max-height:calc(100dvh - 360px);min-height:260px;width:auto;max-width:100%}
+  .med-cuerpo svg{max-height:38vh}
+  .medico{gap:14px}
+  .vista{padding:6px}
+  .vista svg{max-height:34vh;width:auto;max-width:100%;margin:0 auto}
+  .prueba-exp{grid-template-columns:96px 1fr;gap:8px}
+  .opc{gap:6px}
+  .opc button{padding:6px 10px}
+  input,select,textarea{font-size:16px}
+}
+
+/* ---- Tablet pequeña y móvil en horizontal (27-12-2026) ---- */
+@media (min-width:641px) and (max-width:1000px){
+  header{gap:8px;padding:8px 12px}
+  header .logo .marca-txt{display:none}
+  #nav{min-width:0;flex:1 1 auto;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-left:0}
+  #nav::-webkit-scrollbar{display:none}
+  #nav a{flex:0 0 auto}
+  #bidioma{margin-left:auto}
+}
+@media (orientation:landscape) and (max-height:500px){
+  header{position:static;padding:4px 12px}
+  header .logo .marca-sim{width:32px;height:32px}
+  main{padding:10px 16px 20px}
+  body:has(.rapida) main{padding:10px 104px 20px 16px}
+  .editor{grid-template-columns:minmax(0,36%) minmax(0,1fr);gap:12px}
+  .editor .vista{position:sticky;top:8px}
+  .rapida{top:0;bottom:0;left:auto;right:0;width:92px;flex-direction:column;justify-content:flex-start;align-items:stretch;overflow-y:auto;gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));border-top:0;border-left:1px solid var(--borde)}
+  .rapida button{min-width:0;padding:4px 4px 6px;font-size:13px;flex:0 0 auto}
+  .rapida button span{height:28px}
+  .rapida button svg{width:24px;height:24px}
+  .sint-cab{gap:8px}
+  .mini-gesto svg{width:48px;height:56px}
+  h1.preg{font-size:26px;margin:4px 0 8px}
+  .sint-zona{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+  .vista-cuerpo .cuerpo{max-height:calc(100dvh - 40px);min-height:0}
+  .vista svg{max-height:calc(100dvh - 120px);width:auto;max-width:100%;margin:0 auto}
+  .med-cuerpo svg{max-height:70vh}
+}

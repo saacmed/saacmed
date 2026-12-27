@@ -47,7 +47,12 @@
     // melenas: pelo de detrás, antes que la cara
     let s = '';
     if (o.pelo && CAPAS['peloat_' + o.pelo] && !((o.acc || {}).gorro || (o.acc || {}).gorra)) { const f = o.pelo === 'hiyab' ? '' : tintePelo(o.colorPelo, 'peloat_' + o.pelo); s += f ? `<defs>${f.def}</defs>` + img('peloat_' + o.pelo, R, ` filter="url(#${f.id})"`) : img('peloat_' + o.pelo, R); }
-    s += img(`exp_${e}_p${pi}`, R);
+    // cuello (después del pelo de detrás y antes de la cara): lados perfilados y escote curvo, sin rayas arriba ni abajo
+    if (o.cuello) { const { y0, yb, borde } = o.cuello, X = (v) => n(v * R), xc = 0.255;
+      s += `<path d="M ${X(-xc)} ${X(y0)} L ${X(-xc)} ${X(yb)} Q 0 ${X(yb + 0.16)} ${X(xc)} ${X(yb)} L ${X(xc)} ${X(y0)} Z" fill="${PIELES[pi]}"/>` +
+        `<path d="M ${X(-xc)} ${X(y0)} V ${X(yb + 0.01)} M ${X(xc)} ${X(y0)} V ${X(yb + 0.01)}" stroke="${borde}" stroke-width="${Math.max(0.6, R * 0.022).toFixed(2)}" stroke-linecap="round" fill="none"/>`; }
+    // la cara se recorta justo bajo la barbilla: el trocito de cuello de la lámina (corte recto) no se ve; el cuello lo pone el cuerpo
+    { const id = 'cb' + (++nClip); s += `<defs><clipPath id="${id}"><rect x="${n(-2 * R)}" y="${n(-2 * R)}" width="${n(4 * R)}" height="${n(2.78 * R)}"/></clipPath></defs>` + img(`exp_${e}_p${pi}`, R, ` clip-path="url(#${id})"`); }
     // color de ojos: se tiñe el iris de la lámina (marrón = el original)
     const oj = String(o.ojos || '').toLowerCase();
     if (oj && !['#5a3a1e', '#3b2414', '#4a2c17'].includes(oj) && CAPAS['iris_' + e]) {

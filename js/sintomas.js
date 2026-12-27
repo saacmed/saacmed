@@ -136,6 +136,37 @@
     confundido: [{ k: 'ayuda', t: '¿Qué te ayuda?', pre: 'le ayuda: ', ops: [['abrazo', 'Un abrazo', 'un abrazo', V('ic', '#2C9697', 'hand-heart')], ['silencio', 'Silencio', 'silencio', V('ic', '#2C9697', 'volume-x')], ['cascos', 'Mis cascos', 'cascos para el ruido', V('ic', '#2C9697', 'headphones')], ['salir', 'Salir un rato', 'salir un rato', V('ic', '#2C9697', 'door-open')], ['juguete', 'Mi juguete', 'su juguete', V('ic', '#2C9697', 'toy-brick')], ['musica', 'Música', 'música', V('ic', '#2C9697', 'music')], ['tablet', 'La tablet', 'la tablet', V('ic', '#2C9697', 'smartphone')], ['luz', 'Menos luz', 'menos luz', V('ic', '#2C9697', 'lightbulb-off')], ['explicar', 'Que me expliquen qué va a pasar', 'que le expliquen qué va a pasar', V('ic', '#2C9697', 'circle-help')], ['agua', 'Beber agua', 'beber agua', V('ic', '#2C9697', 'cup-soda')], ['solo', 'Estar solo un momento', 'estar solo un momento', V('ic', '#2C9697', 'user-round')]] }],
   };
   // Los síntomas sin preguntas propias usan su lista «tipo» como una sola pregunta.
+  // Siempre que sale algo del cuerpo (vómito, flemas, mocos, caca, pis, sangre, lo que sale del oído o las legañas)
+  // se pregunta cómo es y cuánto (criterio de Santi, 27-12-2026).
+  const CANT = (col, de, txt) => [['poquito', 'Un poquito', `muy escasa${txt}`, V('nivel', col, { n: 0.15, de })], ['poco', 'Poco', `escasa${txt}`, V('nivel', col, { n: 0.38, de })], ['bastante', 'Bastante', `moderada${txt}`, V('nivel', col, { n: 0.62, de })], ['mucho', 'Mucho', `abundante${txt}`, V('nivel', col, { n: 0.9, de })]];
+  const tiene = (k, re) => (a) => re.test(((a.r || {})[k] || []).join());
+  const VOM_ASP = PREGS.vomitar.find((q) => q.k === 'aspecto');
+  const vomito = (si) => [
+    { k: 'vaspecto', t: '¿Cómo era el vómito?', si, ops: VOM_ASP.ops },
+    { k: 'vcantidad', t: '¿Cuánto vomitaste?', uno: 1, si, ops: PREGS.vomitar.find((q) => q.k === 'cantidad').ops.map((o) => [o[0], o[1], o[2], V('nivel', o[3].c, { ...o[3].x, de: 'vaspecto' })]) },
+  ];
+  // Tos: la cantidad también si se traga las flemas; y si tose hasta vomitar, cómo y cuánto vomita.
+  PREGS.tos.find((q) => q.k === 'cantidad').si = tiene('clase', /flemas|trago/);
+  PREGS.tos.push(...vomito(tiene('como', /vomito/)));
+  // Golpe, mareo y pis: si ha vomitado, cómo y cuánto.
+  PREGS.golpe.push(...vomito(tiene('despues', /vomito/)));
+  PREGS.mareo.push(...vomito(tiene('tipo', /vomito/)));
+  PREGS.pis.push(...vomito(tiene('mas', /vomito/)));
+  // Mocos: cuántos.
+  PREGS.mocos.splice(1, 0, { k: 'cantidad', t: '¿Cuántos mocos?', uno: 1, ops: CANT('#e8f4f8', 'color', ' (rinorrea)') });
+  // Caca: cuánta cada vez.
+  PREGS.caca.splice(1, 0, { k: 'cantidad', t: '¿Cuánta caca cada vez?', uno: 1, ops: CANT('#8d6e63', 'aspecto', ' por deposición') });
+  // Pupa que sangra o tiene pus: cuánto.
+  PREGS.pupa.splice(1, 0, { k: 'cantidad', t: '¿Cuánto sale?', uno: 1, si: tiene('tipo', /sangra|pus/), ops: CANT('#d64545', 'tipo', '') });
+  // Oídos: qué sale y cuánto.
+  PREGS.oidos.push(
+    { k: 'sale', t: '¿Qué te sale del oído?', si: tiene('tipo', /sale/), ops: [['agua', 'Líquido claro', 'otorrea serosa (clara)', V('vaso', '#e8f4f8')], ['pus', 'Amarillo o verde', 'otorrea purulenta', V('vaso', '#b5c94a')], ['sangre', 'Sangre', 'otorragia', V('vaso', '#e57373')], ['cera', 'Cera marrón', 'cerumen', V('vaso', '#a1887f')]] },
+    { k: 'cantidad', t: '¿Cuánto sale?', uno: 1, si: tiene('tipo', /sale/), ops: CANT('#b5c94a', 'sale', '') });
+  // Ojos con legañas: cómo son y cuántas.
+  PREGS.ojos.push(
+    { k: 'legana', t: '¿Cómo son las legañas?', si: tiene('tipo', /legañas/), ops: [['blancas', 'Blancas o claras', 'secreción mucosa', V('pan', '#f1f1e6')], ['amarillas', 'Amarillas o verdes', 'secreción purulenta', V('pan', '#b5c94a')], ['pegados', 'Me pegan los ojos al despertar', 'ojos pegados al despertar', V('pan', '#e0c07a')]] },
+    { k: 'cantidad', t: '¿Cuántas legañas?', uno: 1, si: tiene('tipo', /legañas/), ops: CANT('#e0c07a', 'legana', '') });
+
   for (const [id, d] of Object.entries(CAT)) d.pregs = PREGS[id] || (d.tipo ? [{ k: 'tipo', t: '¿Cómo es?' }] : []);
   for (const d of Object.values(CAT)) { for (const q of d.pregs) if (!q.ops) q.ops = d.tipo || []; d.pregs = d.pregs.filter((q) => q.ops.length); }
   // Un dibujo (icono) para cada opción que aún no lo tenga.
@@ -349,12 +380,12 @@
     if (S.hecho) return pantallaHecho(c);
     const st = C().st;
     const pm = picto();
-    let h = `<div class="sint-top"><div><h1>¿Qué te pasa, ${esc(c.nombre)}?</h1>
+    let h = `<div class="sint-top"><div><h1>${c.sinNombre ? '¿Qué te pasa?' : `¿Qué te pasa, ${esc(c.nombre)}?`}</h1>
       <p class="sub">Toca lo que te pasa. Puedes tocar varias cosas, una detrás de otra.</p></div>
       <div class="sint-acc"><div class="segm" role="group" aria-label="Cómo se ven las tarjetas"><button class="${pm ? '' : 'sel'}" onclick="SINT.picto(false)">${ICO.h('user-round', 20)}Animaciones</button><button class="${pm ? 'sel' : ''}" onclick="SINT.picto(true)">${ICO.h('sticker', 20)}Pictogramas</button></div>
       ${S.lista.length ? `<button class="btn pri" onclick="SINT.resumen()">${ICO.h('stethoscope', 22)}Enseñar al médico <span class="cuenta">${S.lista.length}</span></button>` : ''}</div></div>`;
     if (S.lista.length) {
-      h += `<div class="grupo sint-resumen"><h3>Lo que ha dicho ${esc(c.nombre)}</h3>${S.lista.map((x, i) => `<div class="sint-linea"><span class="ico">${pm ? pic(x.id, 'mini') : ICO.t(CAT[x.id].i, 26)}</span><span>${esc(frase(c, x))}</span><button class="btn peq ico-btn" aria-label="Quitar" onclick="SINT.quitar(${i})">${ICO.h('x', 20)}</button></div>`).join('')}</div>`;
+      h += `<div class="grupo sint-resumen"><h3>Lo que ha dicho ${esc(c.sinNombre && (!window.I18N || I18N.lang() === 'es') ? c.nombre.charAt(0).toLowerCase() + c.nombre.slice(1) : c.nombre)}</h3>${S.lista.map((x, i) => `<div class="sint-linea"><span class="ico">${pm ? pic(x.id, 'mini') : ICO.t(CAT[x.id].i, 26)}</span><span>${esc(frase(c, x))}</span><button class="btn peq ico-btn" aria-label="Quitar" onclick="SINT.quitar(${i})">${ICO.h('x', 20)}</button></div>`).join('')}</div>`;
     }
     for (const g of GRUPOS) {
       h += `<h2>${g.t}</h2><div class="sint-rejilla">${g.ids.map((id) => {
@@ -433,6 +464,61 @@
   // El tiempo en noches dormidas (como se cuenta en casa): lunas y soles.
   const sol = (x, y, r = 12) => `<g transform="translate(${x},${y})"><circle r="${r}" fill="#f2b544"/>${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<path d="M0 ${-r - 4} v-6" stroke="#f2b544" stroke-width="3" stroke-linecap="round" transform="rotate(${a})"/>`).join('')}</g>`;
   const luna = (x, y, r = 11) => `<path d="M${x + r * 0.3} ${y - r} a${r} ${r} 0 1 0 ${r * 0.7} ${r * 1.6} a${r * 0.8} ${r * 0.8} 0 1 1 ${-r * 0.7} ${-r * 1.6} Z" fill="#5c6bc0"/>`;
+  // ---------- «¿Qué te pasa al hacer pis?»: un váter de lado y el chorro haciendo lo que pasa (160×110) ----------
+  const PIS = '#f2c94c', PIS_O = '#d9a520';
+  const ARCO = 'M20 30 Q58 4 100 60';
+  const vater = (x = 0) => `<g transform="translate(${x} 0)"><rect x="118" y="18" width="30" height="34" rx="5" fill="#eef4f8" stroke="#5d7286" stroke-width="2.5"/>` +
+    `<path d="M84 58 H152 Q150 82 130 86 L134 102 H104 L108 86 Q86 82 84 58 Z" fill="#eef4f8" stroke="#5d7286" stroke-width="2.5" stroke-linejoin="round"/>` +
+    `<rect x="80" y="52" width="76" height="7" rx="3.5" fill="#cfd8dc" stroke="#5d7286" stroke-width="2"/><ellipse cx="108" cy="62" rx="16" ry="3" fill="${PIS}" opacity="0.55"/></g>`;
+  // chorro que fluye: w grosor, dash patrón, op opacidad (puede ser una animación)
+  const chorro = (o = {}) => `<path d="${o.d || ARCO}" stroke="${o.col || PIS}" stroke-width="${o.w || 5}" fill="none" stroke-linecap="round" stroke-dasharray="${o.dash || '8 5'}"${o.op != null ? ` opacity="${o.op}"` : ''}>` +
+    `<animate attributeName="stroke-dashoffset" values="26;0" dur="${o.dur || 0.45}s" repeatCount="indefinite"/>${o.extra || ''}</path>`;
+  const gota = (x, y, r = 3.4, col = PIS) => `<path d="M${x} ${y - r * 1.7} Q${x + r} ${y - r * 0.2} ${x + r} ${y + r * 0.3} A${r} ${r} 0 1 1 ${x - r} ${y + r * 0.3} Q${x - r} ${y - r * 0.2} ${x} ${y - r * 1.7} Z" fill="${col}" stroke="${PIS_O}" stroke-width="1"/>`;
+  const llama = (x, y, k = 1, d = 0) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M0 0 q-9 -10 -1 -22 q1 8 6 9 q3 -6 0 -12 q11 12 3 25 Z" fill="#ff9800" stroke="#e65100" stroke-width="1.2"><animateTransform attributeName="transform" type="scale" values="1 1;1.1 1.25;0.95 0.9;1 1" dur="0.7s" begin="${d}s" repeatCount="indefinite"/></path></g>`;
+  const vejiga = (x, y, nivel, col = PIS, extra = '') => `<g transform="translate(${x} ${y})"><path d="M-18 -6 Q-20 -26 0 -26 Q20 -26 18 -6 Q16 12 4 16 L4 24 H-4 L-4 16 Q-16 12 -18 -6 Z" fill="#fff" stroke="#5d7286" stroke-width="2.5"/>` +
+    `<clipPath id="vj${x}${y}"><path d="M-18 -6 Q-20 -26 0 -26 Q20 -26 18 -6 Q16 12 4 16 L4 24 H-4 L-4 16 Q-16 12 -18 -6 Z"/></clipPath><rect x="-22" y="${16 - nivel * 42}" width="44" height="60" fill="${col}" clip-path="url(#vj${x}${y})" opacity="0.9">${extra}</rect></g>`;
+  const PISV = {
+    // Escuece o quema: llamitas donde empieza el chorro y un halo rojo que late
+    flame: () => vater() + chorro() + `<circle cx="22" cy="31" r="13" fill="#ff5252" opacity="0.3">${ani('r', '10;16;10', 0.9)}${ani('opacity', '0.15;0.45;0.15', 0.9)}</circle>` + llama(16, 36, 0.8) + llama(28, 38, 0.65, 0.3) +
+      `<text x="6" y="104" font-size="15" font-weight="900" fill="#e53935" font-family="system-ui">¡quema!${ani('opacity', '0.4;1;0.4', 0.9)}</text>`,
+    // Muchas veces y sale poco: tres chorritos cortos, uno detrás de otro, con su número
+    repeat: () => vater() + [0, 1, 2].map((i) => `<g opacity="0">${anim('opacity', `0;${(0.05 + i * 0.3).toFixed(2)};${(0.06 + i * 0.3).toFixed(2)};${(0.22 + i * 0.3).toFixed(2)};${(0.23 + i * 0.3).toFixed(2)};1`, '0;0;1;1;0;0', 3.6)}` +
+      chorro({ w: 3, dash: '4 6', d: 'M20 30 Q48 14 66 40' }) + `<text x="${14 + i * 22}" y="98" font-size="22" font-weight="900" fill="#2f7fb8" font-family="system-ui">${i + 1}</text></g>`).join('') +
+      [0, 1, 2].map((i) => `<text x="${14 + i * 22}" y="98" font-size="22" font-weight="900" fill="#cfd8dc" font-family="system-ui">${i + 1}</text>`).join(''),
+    // Ganas de repente: un rayo que salta, «¡ya!» y el chorro que sale de golpe
+    zap: () => vater() + `<g opacity="0">${anim('opacity', '0;0.35;0.36;1', '0;0;1;1', 2.4)}${chorro({ w: 6 })}</g>` +
+      `<g transform="translate(30 50)"><path d="M0 -24 L-10 2 H-1 L-6 22 L10 -6 H1 Z" fill="#fdd835" stroke="#f57f17" stroke-width="1.8">${anim('opacity', '0;0.15;0.3;0.45;1', '0;1;0.2;1;1', 2.4)}<animateTransform attributeName="transform" type="scale" ${KT('0;0.15;0.3;1', '0.6;1.25;1;1')} dur="2.4s" repeatCount="indefinite"/></path></g>` +
+      `<text x="44" y="102" font-size="20" font-weight="900" fill="#e0a800" font-family="system-ui" opacity="0">¡ya!${anim('opacity', '0;0.15;0.25;1', '0;0;1;1', 2.4)}</text>`,
+    // Se me escapa de día: gotas que caen fuera del váter y un charquito que crece, con el sol arriba
+    droplets: () => vater(6) + sol(18, 16, 8) + `<ellipse cx="38" cy="103" rx="4" ry="1.5" fill="${PIS}" opacity="0.85">${anim('rx', '0;0.8;1', '4;20;20', 3)}${anim('ry', '0;0.8;1', '1.5;4;4', 3)}</ellipse>` +
+      [0, 0.75, 1.5, 2.25].map((d) => `<g opacity="0">${gota(0, 0, 3.6)}<animateMotion path="M36 42 L38 100" dur="0.75s" begin="${d}s" repeatCount="indefinite"/>${ani('opacity', '1;1;0', 0.75, `begin="${d}s"`)}</g>`).join(''),
+    // Me levanto por la noche: todo a oscuras, luna, estrellas y el chorro
+    moon: () => `<rect x="0" y="0" width="160" height="110" rx="10" fill="#26345c"/>` + [[60, 14], [80, 26], [44, 30], [150, 10]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="1.8" fill="#fff">${ani('opacity', '0.3;1;0.3', 1.6, `begin="${i * 0.4}s"`)}</circle>`).join('') +
+      luna(20, 18, 10).replace('#5c6bc0', '#fff3b0') + vater() + chorro() + `<text x="12" y="102" font-size="15" font-weight="900" fill="#fff3b0" font-family="system-ui">3:00</text>`,
+    // Me hago pis en la cama: cama de lado con la luna; una mancha que se va haciendo grande en la sábana
+    bed: () => luna(140, 18, 10) + `<rect x="10" y="56" width="140" height="22" rx="6" fill="#90caf9" stroke="#5d7286" stroke-width="2.5"/><rect x="10" y="30" width="10" height="70" rx="3" fill="#8d6e63"/><rect x="140" y="46" width="10" height="54" rx="3" fill="#8d6e63"/>` +
+      `<ellipse cx="38" cy="50" rx="16" ry="8" fill="#fff" stroke="#5d7286" stroke-width="2"/><path d="M50 56 H140 V72 Q96 64 50 72 Z" fill="#5c6bc0" opacity="0.85"/>` +
+      `<ellipse cx="86" cy="70" rx="4" ry="2" fill="${PIS}" opacity="0.9">${anim('rx', '0;0.8;1', '4;26;26', 3.4)}${anim('ry', '0;0.8;1', '2;6;6', 3.4)}</ellipse>` +
+      `<text x="30" y="26" font-size="16" font-weight="900" fill="#5c6bc0" font-family="system-ui">zzz${ani('opacity', '0.3;1;0.3', 1.8)}</text>`,
+    // Me cuesta empezar o sale flojito: un reloj de arena, espera… y luego un chorro fino que no llega lejos
+    hourglass: () => vater() + `<g transform="translate(26 70)"><path d="M-10 -16 H10 L2 0 L10 16 H-10 L-2 0 Z" fill="#fff" stroke="#78909c" stroke-width="2.5" stroke-linejoin="round"/><path d="M-6 -12 H6 L1 -2 H-1 Z" fill="#f2c94c">${anim('opacity', '0;0.5;1', '1;0.2;1', 3)}</path><path d="M-6 12 H6 L0 5 Z" fill="#f2c94c">${anim('opacity', '0;0.5;1', '0.2;1;0.2', 3)}</path>` +
+      `<animateTransform attributeName="transform" type="rotate" ${KT('0;0.45;0.5;1', '0;0;180;180')} dur="3s" repeatCount="indefinite" additive="sum"/></g>` +
+      `<g opacity="0">${anim('opacity', '0;0.5;0.52;1', '0;0;1;1', 3)}${chorro({ w: 2.5, dash: '3 7', d: 'M20 30 Q44 22 58 56', dur: 0.9 })}</g>`,
+    // Sale a gotas o se corta: gotas sueltas que van por el camino del chorro, con huecos
+    droplet: () => vater() + [0, 0.35, 0.7, 1.6, 1.95].map((d) => `<g opacity="0">${gota(0, 0, 3.2)}<animateMotion path="${ARCO}" dur="0.9s" begin="${d}s" repeatCount="indefinite"/>${ani('opacity', '1;1;0', 0.9, `begin="${d}s"`)}</g>`).join(''),
+    // Quiero y no puedo: la vejiga llena que se mueve, el chorro no sale y una X roja que late
+    x: () => vater() + vejiga(38, 58, 0.85, PIS, `${ani('y', '-20;-21;-20', 0.6)}`) + `<g transform="translate(70 34)"><path d="M-9 -9 L9 9 M9 -9 L-9 9" stroke="#d64545" stroke-width="5" stroke-linecap="round"><animateTransform attributeName="transform" type="scale" values="1;1.25;1" dur="0.9s" repeatCount="indefinite"/></path></g>` +
+      `<path d="M20 30 Q30 24 40 26" stroke="${PIS}" stroke-width="4" fill="none" stroke-dasharray="2 4" opacity="0.7"/>`,
+    // Sigo con ganas después: sale el chorro, se para… y la vejiga sigue con un poco, con una duda
+    'circle-help': () => vater() + `<g>${anim('opacity', '0;0.5;0.55;1', '1;1;0;0', 3.4)}${chorro()}</g>` + `<g opacity="0">${anim('opacity', '0;0.55;0.6;1', '0;0;1;1', 3.4)}${vejiga(36, 64, 0.35)}` +
+      `<g transform="translate(64 30)"><circle r="13" fill="#fff" stroke="#e08a1e" stroke-width="2.5"/><text y="7" text-anchor="middle" font-size="20" font-weight="900" fill="#e08a1e" font-family="system-ui">?</text></g></g>`,
+    // Muchísimo pis y mucha sed: un chorro gordo que no para y un vaso de agua que se vacía una y otra vez
+    'cup-soda': () => vater() + chorro({ w: 8, dash: '12 3', dur: 0.35 }) + `<g transform="translate(26 84)"><path d="M-12 -20 H12 L9 20 H-9 Z" fill="#f5fbff" stroke="#90a4ae" stroke-width="2.5"/>` +
+      `<rect x="-11" y="-16" width="22" height="34" fill="#64b5f6" opacity="0.85">${anim('y', '0;0.85;1', '-16;16;-16', 2.2)}${anim('height', '0;0.85;1', '34;2;34', 2.2)}</rect></g>`,
+    // Muy poquito pis en todo el día: el sol pasa a luna y en el váter cae solo una gotita
+    minus: () => vater() + `<g>${sol(22, 20, 9)}${anim('opacity', '0;0.45;0.55;1', '1;1;0;0', 4)}</g><g opacity="0">${luna(22, 20, 10)}${anim('opacity', '0;0.45;0.55;1', '0;0;1;1', 4)}</g>` +
+      `<g opacity="0">${gota(0, 0, 3)}<animateMotion path="M30 42 Q64 24 100 60" dur="1.2s" begin="1.2s" repeatCount="indefinite"/>${ani('opacity', '0;1;1;0', 4, 'begin="0s"')}</g>`,
+  };
   const CUANDOV = {
     ahora: () => `<circle cx="80" cy="56" r="40" fill="#fff" stroke="#2C9697" stroke-width="5"/><path d="M80 56 V30" stroke="#18324a" stroke-width="5" stroke-linecap="round"><animateTransform attributeName="transform" type="rotate" values="0 80 56;360 80 56" dur="3s" repeatCount="indefinite"/></path><path d="M80 56 H98" stroke="#18324a" stroke-width="5" stroke-linecap="round"/><circle cx="80" cy="56" r="5" fill="#e0533d"/>`,
     hoy: () => sol(80, 46, 18) + `<path d="M30 100 Q80 80 130 100" stroke="#8bc34a" stroke-width="6" fill="none" stroke-linecap="round"/>`,
@@ -505,7 +591,7 @@
     }
     if (v.f === 'g') return GESTOS.svg(v.c, c, v.x.z || (a && (a.id === v.c || ['no_muevo', 'torcido', 'tocar', 'mueve'].includes(v.c)) && a.zona && a.zona[0]) || undefined, 160, 110, { i: v.x.i, c: v.x.col }, 'tv gesto-svg');
     if (v.f === 'ic') return `<circle cx="80" cy="55" r="40" fill="${v.c}" opacity="0.12"/>` + ICO.en(v.x, 80, 55, 56, v.c);
-    if (v.f === 'pisv') return ICO.en('toilet', 56, 58, 64, '#5d7286', '#eef4f8') + ICO.en(v.x, 116, 44, 40, v.c, '#fff');
+    if (v.f === 'pisv') return PISV[v.x] ? PISV[v.x]() : ICO.en('toilet', 56, 58, 64, '#5d7286', '#eef4f8') + ICO.en(v.x, 116, 44, 40, v.c, '#fff');
     if (v.f === 'chorro') { const seg = (y0, y1, col) => `<line x1="80" y1="${y0}" x2="80" y2="${y1}" stroke="${col}" stroke-width="8" stroke-linecap="round"/>`;
       const am = '#fdd835', ro = '#e53935';
       return seg(14, 40, v.x === 'inicio' || v.x === 'total' ? ro : am) + seg(46, 70, v.x === 'total' ? ro : am) + seg(76, 98, v.x === 'final' || v.x === 'total' ? ro : am) +
@@ -603,6 +689,7 @@
         <div class="mi-com">${ICO.h('message-circle', 20)}<div><b>${esc(inf.comT)}</b><p>${esc(inf.com[0])}</p>${inf.com[1] ? `<p data-notr>${esc(inf.com[1])}</p>` : ''}</div></div>
         ${inf.fis.length ? `<h4 class="mi-sec">${esc(inf.secMotivo)}</h4>${inf.fis.map(tar).join('')}` : ''}
         ${inf.ems.length ? `<h4 class="mi-sec">${esc(inf.secEmo)}</h4>${inf.ems.map((x, i) => `<div class="med-item"><span>${ids[i] ? pic(ids[i], 'mini') : ''}</span><div>${esc(x)}</div></div>`).join('')}` : ''}
+        ${window.DOCS ? DOCS.htmlInforme(inf.docs) : ''}
         <p class="med-nota">${esc(inf.nota)}</p>
         ${vivo ? '' : `<p class="med-nota no-imprimir">${ICO.h('library', 16)} Guardado en la biblioteca.</p>`}
         <p class="med-nota no-imprimir" id="pdf-nota" hidden>Este navegador no permite enviar archivos directamente: el PDF se ha descargado. Desde Descargas puedes mandarlo por correo, WhatsApp o guardarlo en la nube.</p>
@@ -655,7 +742,7 @@
       let edad = '';
       if (m.nac) { const n = new Date(m.nac); if (!isNaN(n)) { let a = ahora.getFullYear() - n.getFullYear(); if (ahora < new Date(ahora.getFullYear(), n.getMonth(), n.getDate())) a--; edad = a >= 2 ? `${a} ${t('años')}` : `${Math.max(0, (ahora.getFullYear() - n.getFullYear()) * 12 + ahora.getMonth() - n.getMonth())} ${t('meses')}`; } }
       if (!edad) { const e = (AV.OPC.edad.find((y) => y[0] === c.edad) || [])[1]; if (e) edad = t(e); }
-      const ETQ = { tipo: 'Características', clase: 'Tipo', esputo: 'Esputo', cantidad: 'Cantidad', momento: 'Predominio', como: 'Características', veces: 'Frecuencia', aspecto: 'Aspecto', cuando: 'Momento', beber: 'Tolerancia oral', color: 'Color', sangre: 'Sangre', dolor: 'Dolor asociado', mas: 'Asociado', grados: 'Temperatura', despues: 'Después', pasa: 'Otros', que: 'Micción' };
+      const ETQ = { tipo: 'Características', clase: 'Tipo', esputo: 'Esputo', cantidad: 'Cantidad', momento: 'Predominio', como: 'Características', veces: 'Frecuencia', aspecto: 'Aspecto', cuando: 'Momento', beber: 'Tolerancia oral', color: 'Color', sangre: 'Sangre', dolor: 'Dolor asociado', mas: 'Asociado', grados: 'Temperatura', despues: 'Después', pasa: 'Otros', que: 'Micción', vaspecto: 'Vómito', vcantidad: 'Cantidad del vómito', sale: 'Secreción', legana: 'Legañas' };
       const ALERTA = /≥ ?39|conciencia|presíncope|no tolera líquidos|en reposo|NYHA (III|IV)|hematuria|sangre|melena|hematemesis|rectorragia|fecaloide|bilioso|cianosis/i;
       const val = (q, k) => { const o = q.ops.find((y) => y[0] === k) || [k, k]; return o[2] ? t(o[2]) : min(t(sinEmoji(o[1]))); };
       const filas = (x) => {
@@ -698,11 +785,14 @@
         logo: 'img/marca/simbolo-128.png?v=2',
         archivo: `informe-${(c.nombre || 'paciente').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase()}-${ahora.toISOString().slice(0, 10)}.pdf` };
       SINT._inf.fis.forEach((y, i) => { y.id = fis[i].id; });
+      SINT._inf.docs = window.DOCS ? DOCS.incluidos(c.id) : [];
+      SINT._inf.docsT = t('Documentos que aporta la familia');
+      if (SINT._inf.docs.length) SINT._texto = texto + '\n\n' + t('Documentos que aporta la familia') + ':\n' + SINT._inf.docs.map((d) => `- ${d.nombre} (${d.tipo}${d.fecha ? ', ' + d.fecha : ''})`).join('\n');
       SINT._inf.emsIds = ems.map((x) => x.id);
       // se guarda solo en la biblioteca (un informe por sesión; si se vuelve a abrir, se actualiza)
       st.informes = st.informes || [];
       if (!S.infId) S.infId = 'i' + Math.random().toString(36).slice(2, 9);
-      const reg = { id: S.infId, t: ahora.toISOString(), protaId: c.id, inf: SINT._inf, texto };
+      const reg = { id: S.infId, t: ahora.toISOString(), protaId: c.id, inf: SINT._inf, texto: SINT._texto };
       const j = st.informes.findIndex((y) => y.id === S.infId);
       if (j >= 0) st.informes[j] = reg; else st.informes.unshift(reg);
       st.informes = st.informes.slice(0, 100);
@@ -738,14 +828,19 @@
       const o = b.innerHTML; b.disabled = true; b.innerHTML = `${ICO.h('loader', 22)}${t('Preparando…')}`;
       try {
         const inf = SINT._inf;
-        const blob = await PDFSAAC.informe(inf);
+        const adj = window.DOCS ? await DOCS.archivos(inf.docs) : [];
+        const blob = await PDFSAAC.informe(inf, adj);
         const file = new File([blob], inf.archivo, { type: 'application/pdf' });
+        // los PDF que aporta la familia van aparte (las fotos ya van dentro del informe)
+        const limpio = (x) => (x || 'documento').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase();
+        const extra = adj.filter((d) => d.mime === 'application/pdf').map((d) => new File([d.blob], `${limpio(d.nombre)}.pdf`, { type: 'application/pdf' }));
+        const todos = [file, ...extra];
         let compartido = false;
-        if (!soloBajar && navigator.canShare && navigator.canShare({ files: [file] })) {
-          try { await navigator.share({ files: [file], title: inf.eti, text: `${inf.eti} · ${inf.nombre}` }); compartido = true; } catch (e) { if (e && e.name === 'AbortError') compartido = true; }
+        if (!soloBajar && navigator.canShare && navigator.canShare({ files: todos })) {
+          try { await navigator.share({ files: todos, title: inf.eti, text: `${inf.eti} · ${inf.nombre}` }); compartido = true; } catch (e) { if (e && e.name === 'AbortError') compartido = true; }
         }
         if (!compartido) {
-          const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = inf.archivo; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 30000);
+          for (const f of todos) { const u = URL.createObjectURL(f); const a = document.createElement('a'); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 30000); await new Promise((r) => setTimeout(r, 400)); }
           if (!soloBajar) { const n = document.getElementById('pdf-nota'); if (n) n.hidden = false; }
         }
       } catch (e) { console.error('SAAC Med pdf:', e); const n = document.getElementById('pdf-nota'); if (n) { n.hidden = false; n.textContent = t('No se pudo crear el PDF.'); } }

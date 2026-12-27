@@ -39,9 +39,30 @@
   let nh = { nombre: '', ciudad: '', estilo: 'bloque', color: '#f7f7f2' }; // hospital nuevo a medio escribir
   const PAPEL = { prota: 'Protagonista', acomp: 'Acompañante', med: 'Médico/a', enf: 'Enfermero/a' };
 
+  // Protagonista sin nombre: se le nombra según su edad y sexo (nunca «Peque» a un adulto)
+  const EXPS_PRUEBA = [['sonrisa', 'Sonrisa'], ['feliz', 'Feliz'], ['tranquila', 'Tranquilo'], ['abierta', 'Boca abierta'], ['sorpresa', 'Sorpresa'], ['duda', 'Duda'], ['triste', 'Triste'], ['llora', 'Llora'], ['dolor', 'Dolor'], ['susto', 'Susto'], ['nervios', 'Nervios'], ['enfado', 'Enfado'], ['verguenza', 'Vergüenza'], ['aburre', 'Aburrido'], ['cansado', 'Cansado'], ['dormido', 'Dormido'], ['mareo', 'Mareo'], ['nauseas', 'Náuseas'], ['vomito', 'Vómito'], ['tapada', 'Se tapa']];
+  // Encuadra la vista de prueba en la cabeza (la cara se ve grande aunque el cuerpo sea pequeño).
+  function encuadrarCara(cont) {
+    const svg = cont && cont.querySelector('svg'); if (!svg) return;
+    const im = [...svg.querySelectorAll('image')].find(x => /exp_/.test(x.getAttribute('href') || '')) || svg.querySelector('image');
+    if (!im) return;
+    try {
+      const b = im.getBBox(), m = im.getCTM(), r = svg.getCTM().inverse().multiply(m);
+      const p1 = new DOMPoint(b.x, b.y).matrixTransform(r), p2 = new DOMPoint(b.x + b.width, b.y + b.height).matrixTransform(r);
+      const w = Math.abs(p2.x - p1.x), h = Math.abs(p2.y - p1.y), x = Math.min(p1.x, p2.x), y = Math.min(p1.y, p2.y);
+      const lado = Math.max(w, h) * 1.4;
+      svg.setAttribute('viewBox', `${x + w / 2 - lado / 2} ${y + h / 2 - lado * 0.56} ${lado} ${lado}`);
+    } catch (e) { }
+  }
+  function genericoProta(p) {
+    const f = p.sexo === 'nina', o = p.sexo === 'otro';
+    if (p.edad === 'pequeno' || p.edad === 'nino') return o ? 'Peque' : f ? 'La niña' : 'El niño';
+    if (p.edad === 'adolescente') return o ? 'La persona joven' : f ? 'La chica' : 'El chico';
+    return o ? 'La persona' : f ? 'La paciente' : 'El paciente';
+  }
   function contexto(h) {
     const c = {
-      prota: (() => { const p = persona(st.protaId) || st.personas[0]; return p && !(p.nombre || '').trim() ? Object.assign({}, p, { nombre: T('Peque'), sinNombre: true }) : p; })(),
+      prota: (() => { const p = persona(st.protaId) || st.personas[0]; return p && !(p.nombre || '').trim() ? Object.assign({}, p, { nombre: T(genericoProta(p)), sinNombre: true }) : p; })(),
       acomps: ((h && Array.isArray(h.acompIds)) ? h.acompIds : st.acompIds).map(persona).filter(Boolean),
       med: persona('med'), enf: persona('enf'),
       coche: st.coche,
@@ -132,7 +153,7 @@
       </div>
       ${p.papel === 'prota' ? (() => { const m = p.med || {}; const campo = (k, t, ph, area) => `<label class="med-campo"><span>${t}</span>${area ? `<textarea rows="2" placeholder="${ph}" oninput="ANT.ponMed('${k}',this.value)">${esc(m[k] || '')}</textarea>` : `<input type="${k === 'nac' ? 'date' : 'text'}" placeholder="${ph}" value="${esc(m[k] || '')}" oninput="ANT.ponMed('${k}',this.value)">`}</label>`;
         return `<div class="grupo"><h3>Para el médico</h3><p class="sub" style="margin:0 0 8px">Opcional. Sale en el informe que se enseña en la consulta. Se queda en este dispositivo.</p>
-        ${campo('nac', 'Fecha de nacimiento', '')}${campo('diag', 'Diagnósticos', 'Por ejemplo: TEA, epilepsia…')}${campo('alerg', 'Alergias', 'Ninguna conocida')}${campo('medic', 'Medicación habitual', 'Nombre y dosis')}${campo('com', 'Cómo comunica y qué le ayuda', 'Por ejemplo: entiende frases cortas, usa pictogramas; le calma su juguete…', true)}</div>`; })() : ''}
+        ${campo('nac', 'Fecha de nacimiento', '')}${campo('diag', 'Diagnósticos', 'Por ejemplo: TEA, epilepsia…')}${campo('alerg', 'Alergias', 'Ninguna conocida')}${campo('medic', 'Medicación habitual', 'Nombre y dosis')}${campo('com', 'Cómo comunica y qué le ayuda', 'Por ejemplo: entiende frases cortas, usa pictogramas; le calma su juguete…', true)}</div>` + (window.DOCS ? DOCS.editor(p.id) : ''); })() : ''}
       ${grupoOpc('Edad', 'edad', O.edad, p)}
       ${grupoOpc('Chico o chica', 'sexo', O.sexo, p)}
       ${grupoColor('Color de piel', 'piel', AV.PIEL, p)}
@@ -152,7 +173,7 @@
       ${grupoColor('Zapatos', 'zapatos', O.colores, p)}
       <div class="grupo"><h3>Accesorios</h3><div class="opc">${O.acc.map(([k, t]) => `<button class="${p.acc && p.acc[k] ? 'sel' : ''}" onclick="ANT.acc('${k}')">${t}</button>`).join('')}${p.papel === 'med' || p.papel === 'enf' ? `<button class="${p.acc && p.acc.fonendo ? 'sel' : ''}" onclick="ANT.acc('fonendo')">Fonendo</button>` : ''}</div></div>
       ${grupoColor('Color de los accesorios', 'colorAcc', O.colores, p)}
-      <div class="grupo"><h3>Probar expresiones</h3><div class="opc">${[['sonrisa', '🙂 Sonrisa'], ['feliz', '😄 Feliz'], ['tranquila', '😌 Tranquilo'], ['abierta', '😮 Boca abierta']].map(([b, t]) => `<button onclick="ANT.cara('${b}')">${t}</button>`).join('')}</div></div>
+      <div class="grupo"><h3>Probar expresiones</h3><div class="prueba-exp"><div class="prueba-cara" id="pruebaCara">${AV.svgSuelto(p, { boca: 'sonrisa' }, 160, 210)}</div><div class="opc">${EXPS_PRUEBA.map(([b, t], i) => `<button class="${i ? '' : 'sel'}" data-exp="${b}" onclick="ANT.cara('${b}')">${t}</button>`).join('')}</div></div></div>
       ${st.personas.length > 2 && !['med', 'enf'].includes(p.id) && p.id !== st.protaId ? `<div class="grupo"><h3>Quitar</h3><button class="btn peq" id="borrarP" onclick="ANT.borrarPersona('${p.id}')">Quitar este personaje</button></div>` : ''}
       </div></div>`;
   };
@@ -234,6 +255,7 @@
     editando = v === 'editar' ? arg : null;
     if (v !== 'crear') borrador = v === 'crear' ? borrador : borrador;
     $('#app').innerHTML = (V[v] || V.inicio)(arg);
+    if (v === 'editar') encuadrarCara($('#pruebaCara'));
     document.querySelectorAll('#nav a').forEach((a) => a.classList.toggle('activo', a.dataset.v === v || (v === 'editar' && a.dataset.v === 'personajes')));
     const nav = $('#nav'); nav.classList.remove('mas-abierto');
     nav.querySelector('.mas').classList.toggle('activo', ['personajes', 'editar', 'coche', 'hospital', 'fotos', 'quienes', 'eleven'].includes(v));
@@ -261,7 +283,7 @@
     const h = R.h, ctx = contexto(h);
     const rep = $('#rep');
     if (R.i >= h.pasos.length) {
-      rep.innerHTML = `<button class="cerrar" aria-label="Cerrar" onclick="ANT.cerrar()">${ICO.h('x', 28)}</button><div class="escenario fin"><div class="estrella">${ICO.h('star', 150)}</div>¡Muy bien, ${esc(ctx.prota.nombre)}!<div class="mandos"><button onclick="ANT.ir(0)" aria-label="Otra vez">${ICO.h('rotate-ccw', 34)}</button><button class="grande" onclick="ANT.cerrar()" aria-label="Terminar">${ICO.h('check', 38)}</button></div></div>`;
+      rep.innerHTML = `<button class="cerrar" aria-label="Cerrar" onclick="ANT.cerrar()">${ICO.h('x', 28)}</button><div class="escenario fin"><div class="estrella">${ICO.h('star', 150)}</div>${ctx.prota.sinNombre ? '¡Muy bien!' : `¡Muy bien, ${esc(ctx.prota.nombre)}!`}<div class="mandos"><button onclick="ANT.ir(0)" aria-label="Otra vez">${ICO.h('rotate-ccw', 34)}</button><button class="grande" onclick="ANT.cerrar()" aria-label="Terminar">${ICO.h('check', 38)}</button></div></div>`;
       return;
     }
     const p = h.pasos[R.i], e = ESC.E[p.e];
@@ -299,10 +321,10 @@
     },
     ponMed(k, v) { const p = persona(editando); if (!p) return; p.med = p.med || {}; p.med[k] = v.slice(0, 400); guardar(); },
     acc(k) { const p = persona(editando); p.acc = p.acc || {}; p.acc[k] = !p.acc[k]; guardar(); repintar(); },
-    cara(b) { const p = persona(editando); $('#vista').innerHTML = AV.svgSuelto(p, { boca: b }, 320, 420); },
+    cara(b) { const p = persona(editando); $('#vista').innerHTML = AV.svgSuelto(p, { boca: b }, 320, 420); const pc = $('#pruebaCara'); if (pc) { pc.innerHTML = AV.svgSuelto(p, { boca: b }, 160, 210); encuadrarCara(pc); } document.querySelectorAll('[data-exp]').forEach(x => x.classList.toggle('sel', x.dataset.exp === b)); },
     azar() { const p = persona(editando); Object.assign(p, AV.azar({ edad: p.edad, sexo: p.sexo, nombre: p.nombre, papel: p.papel, id: p.id })); if (p.papel === 'med') { p.superior = 'bata'; p.acc.fonendo = true; } if (p.papel === 'enf') p.superior = 'pijama'; guardar(); repintar(); },
     nuevo(papel) {
-      const p = { ...AV.azar({ edad: papel === 'prota' ? 'nino' : 'mayor' }), id: uid(), papel, nombre: papel === 'prota' ? 'Peque' : 'Abuela' };
+      const p = { ...AV.azar({ edad: papel === 'prota' ? 'nino' : 'mayor' }), id: uid(), papel, nombre: papel === 'prota' ? '' : 'Abuela' };
       st.personas.push(p); guardar(); location.hash = '#editar/' + p.id;
     },
     hazProta(id) { st.protaId = id; guardar(); repintar(); },

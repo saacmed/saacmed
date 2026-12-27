@@ -114,7 +114,7 @@
   }
 
   // inf: { titulo, eti, nombre, edad, hora, datos:[[k,v]], comT, com:[...], secMotivo, fis:[{tit, n, ntxt, al, alT, filas:[[k,v]], prev}], secEmo, ems:[...], nota, pie, svgs:[...] , etqs:[...] }
-  async function informe(inf) {
+  async function informe(inf, adj = []) {
     const d = Doc();
     // cabecera
     d.linea(0, 0, A4W, 6, '#2C9697');
@@ -175,7 +175,25 @@
       d.y += 4; d.texto(inf.secEmo.toUpperCase(), { size: 9, neg: true, color: '#6b7a89' }); d.y += 2;
       for (const s of inf.ems) d.texto('•  ' + s, { size: 10.5 });
     }
+    // documentos que aporta la familia: lista y, las fotos, en páginas propias
+    if (adj.length) {
+      d.y += 8; d.texto((inf.docsT || 'Documentos').toUpperCase(), { size: 9, neg: true, color: '#6b7a89' }); d.y += 2;
+      for (const a of adj) d.texto(`•  ${a.nombre} (${a.tipo}${a.fecha ? ', ' + a.fecha : ''})${a.mime === 'application/pdf' ? '  [PDF aparte]' : ''}`, { size: 10.5 });
+    }
     d.y += 10; d.texto(inf.nota, { size: 9, color: '#6b7a89' });
+    for (const a of adj.filter((x) => x.mime === 'image/jpeg' && x.w && x.h)) {
+      try {
+        const b = new Uint8Array(await a.blob.arrayBuffer());
+        d.nueva(); d.der = 0; d.derHasta = 0;
+        d.texto(`${a.nombre}`, { size: 13, neg: true, color: '#1A455E' });
+        d.texto(`${a.tipo}${a.fecha ? '  ·  ' + a.fecha : ''}`, { size: 9.5, color: '#6b7a89' });
+        d.y += 6;
+        const mw = A4W - 2 * M, mh = A4H - d.y - M - 40, k = Math.min(mw / a.w, mh / a.h);
+        const w = a.w * k, h = a.h * k;
+        d.marco(M + (mw - w) / 2, d.y, w, h, '#e4e0d8');
+        d.imagen({ w: a.w, h: a.h, b }, M + (mw - w) / 2, d.y, w, h);
+      } catch (e) { /* sin esa foto */ }
+    }
     const pie = (n, tot) => [`BT /F1 8 Tf ${hex('#6b7a89')} rg ${M} 24 Td (${bin(inf.pie)}) Tj ET`, `BT /F1 8 Tf ${hex('#6b7a89')} rg ${(A4W - M - 30).toFixed(2)} 24 Td (${n}/${tot}) Tj ET`];
     return d.bytes(pie);
   }
