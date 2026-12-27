@@ -14,7 +14,7 @@
     { t: 'Cómo me siento', ids: ['contento', 'tranquilo', 'triste', 'miedo', 'nervioso', 'enfadado', 'sorprendido', 'verguenza', 'aburrido', 'confundido', 'ruido', 'nose'] },
   ];
   const CAT = {
-    dolor: { t: 'Me duele', i: '🤕', frase: 'Dolor', zona: 1, cuanto: 1, tipo: [['pincha', '📍 Pincha'], ['aprieta', '✊ Aprieta'], ['quema', '🔥 Quema / escuece'], ['late', '💓 Late (pum, pum)'], ['tira', '↔️ Tira'], ['corriente', '⚡ Corriente'], ['va_viene', 'Va y viene'], ['fijo', 'No se quita']] },
+    dolor: { t: 'Me duele', i: '🤕', frase: 'Dolor', zona: 1, cuanto: 1, tipo: [['pincha', '📍 Pincha', 'punzante'], ['aprieta', '✊ Aprieta', 'opresivo'], ['quema', '🔥 Quema / escuece', 'urente (quemazón)'], ['late', '💓 Late (pum, pum)', 'pulsátil'], ['tira', '↔️ Tira', 'tirante'], ['corriente', '⚡ Corriente', 'eléctrico (lancinante)'], ['va_viene', 'Va y viene', 'intermitente'], ['fijo', 'No se quita', 'continuo']] },
     pupa: { t: 'Tengo pupa', i: '🩹', frase: 'Pupa / herida', zona: 1, cuanto: 1, tipo: [['sangra', '🩸 Sangra'], ['hinchado', '🎈 Está hinchado'], ['rojo', '🔴 Está rojo'], ['granos', '🔴 Granitos'], ['costra', '🟤 Costra']] },
     golpe: { t: 'Me he dado un golpe', i: '💥', frase: 'Golpe / caída', zona: 1, cuanto: 1, tipo: [['caido', '🧎 Me he caído'], ['chocado', '🚪 Me he chocado'], ['hinchado', '🎈 Se ha hinchado'], ['no_muevo', '🚫 No lo puedo mover']] },
     picor: { t: 'Me pica', i: '🐜', frase: 'Picor', zona: 1, cuanto: 1, tipo: [['granos', '🔴 Granitos'], ['rojo', '🔴 Está rojo'], ['bicho', '🦟 Picadura'], ['seca', '🏜️ Piel seca']] },
@@ -317,16 +317,19 @@
   const respuestas = (x) => x.r || (x.tipo && x.tipo.length ? { tipo: x.tipo } : {});
 
   function frase(c, x) {
+    // cada pieza se traduce suelta (window.T) antes de juntarla; en alemán no se pasa a minúsculas
+    const t = window.T || ((s) => s);
+    const min = (s) => (window.I18N && I18N.lang() === 'de' ? s : s.toLowerCase());
     const d = CAT[x.id];
-    let f = d.frase;
-    if (x.zona && x.zona.length) f += ' en ' + x.zona.map((z) => nombreZona(c, z)).join(', ');
+    let f = t(d.frase);
+    if (x.zona && x.zona.length) { let en = t('en (lugar)'); if (en === 'en (lugar)') en = 'en'; f += (en === ':' ? ': ' : ' ' + en + ' ') + x.zona.map((z) => t(nombreZona(c, z))).join(', '); }
     const r = respuestas(x);
     for (const q of d.pregs) {
       const v = r[q.k]; if (!v || !v.length) continue;
-      f += ' · ' + (q.pre || '') + v.map((k) => { const o = q.ops.find((y) => y[0] === k) || [k, k]; return o[2] || sinEmoji(o[1]).toLowerCase(); }).join(', ');
+      f += ' · ' + (q.pre ? t(q.pre.trim()) + ' ' : '') + v.map((k) => { const o = q.ops.find((y) => y[0] === k) || [k, k]; return o[2] ? t(o[2]) : min(t(sinEmoji(o[1]))); }).join(', ');
     }
-    if (x.cuanto) f += ` · intensidad ${x.cuanto}/5 (${CUANTO[x.cuanto - 1].t.toLowerCase()})`;
-    if (x.cuando) f += ' · ' + CUANDO.find((y) => y[0] === x.cuando)[2].toLowerCase();
+    if (x.cuanto) f += ` · ${t('intensidad')} ${x.cuanto}/5 (${min(t(CUANTO[x.cuanto - 1].t))})`;
+    if (x.cuando) f += ' · ' + min(t(CUANDO.find((y) => y[0] === x.cuando)[2]));
     return f;
   }
 
@@ -362,7 +365,7 @@
     }
     const diario = (st.diario || []).slice(0, 8);
     if (diario.length) {
-      h += `<h2>Diario</h2><div class="grupo">${diario.map((e) => `<div class="sint-linea"><span class="fecha">${new Date(e.t).toLocaleString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span><span>${e.items.map((x) => esc(frase(c, x))).join('<br>')}</span></div>`).join('')}</div>`;
+      h += `<h2>Diario</h2><div class="grupo">${diario.map((e) => `<div class="sint-linea"><span class="fecha">${new Date(e.t).toLocaleString((window.I18N ? I18N.lang() : 'es'), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span><span>${e.items.map((x) => esc(frase(c, x))).join('<br>')}</span></div>`).join('')}</div>`;
     }
     return h + barraRapida();
   }
@@ -516,13 +519,21 @@
     if (p === 'zona') {
       const otraCara = a.zona.filter((z) => S.atras ? !esDetras(c, z) && z !== 'todo' : esDetras(c, z)).length;
       h += `<h1 class="preg">¿Dónde?</h1><div class="sint-zona"><div class="vista-cuerpo ${S.giro ? 'gira' : ''}">${cuerpo(c, a.zona, a.id === 'dolor' ? 'triste' : 'tranquila', true, 360, 520, S.atras)}
-        <div class="vista-etq">${S.atras ? 'Por detrás' : 'Por delante'}</div></div>
+        <div class="vista-etq">${S.atras ? 'Por detrás' : 'Por delante'}</div>
+        <button class="btn peq ico-btn ampliar" aria-label="Pantalla completa" title="Pantalla completa" onclick="SINT.ampliar(1)">${ICO.h('maximize-2', 22)}</button></div>
         <div><button class="btn gordo girar" onclick="SINT.girar()">${ICO.h('refresh-cw', 22)}${S.atras ? 'Ver por delante' : 'Darle la vuelta (espalda)'}${otraCara ? ` <span class="etq prota">${otraCara} ${S.atras ? 'delante' : 'detrás'}</span>` : ''}</button>
         <p class="sub">Toca en el cuerpo. Puedes tocar varios sitios.</p>
         <div class="opc grande">${DETRAS.filter((z) => z.id === 'todo').map((z) => `<button class="${a.zona.includes(z.id) ? 'sel' : ''}" onclick="SINT.zona('${z.id}')">${ICO.h('person-standing', 22)}${z.t[0].toUpperCase() + z.t.slice(1)}</button>`).join('')}</div>
         <div class="elegidos">${a.zona.map((z) => `<span class="etq marca">${esc(nombreZona(c, z))}</span>`).join(' ')}</div>
         <button class="btn pri gordo" ${a.zona.length ? '' : 'disabled'} onclick="SINT.sig()">${ICO.h('check', 24)}Listo</button>
         ${a.zona.length && GESTOS.PORDEF[a.id] ? `<div class="previa">${GESTOS.svg(a.id, c, a.zona[a.zona.length - 1])}</div>` : ''}</div></div>`;
+      if (S.grande) h += `<div class="cuerpo-grande"><div class="cg-barra">
+          <button class="btn gordo" onclick="SINT.ampliar(0)">${ICO.h('minimize-2', 24)}Volver</button>
+          <button class="btn gordo girar" onclick="SINT.girar()">${ICO.h('refresh-cw', 24)}${S.atras ? 'Ver por delante' : 'Darle la vuelta (espalda)'}</button>
+          <span class="cg-etq">${S.atras ? 'Por detrás' : 'Por delante'}</span>
+          <button class="btn pri gordo" ${a.zona.length ? '' : 'disabled'} onclick="SINT.ampliar(0);SINT.sig()">${ICO.h('check', 24)}Listo</button></div>
+        <div class="vista-cuerpo cg-cuerpo ${S.giro ? 'gira' : ''}">${cuerpo(c, a.zona, a.id === 'dolor' ? 'triste' : 'tranquila', true, 360, 520, S.atras)}</div>
+        <div class="elegidos">${a.zona.map((z) => `<span class="etq marca">${esc(nombreZona(c, z))}</span>`).join(' ')}</div></div>`;
     } else if (p === 'cuanto') {
       h += `<h1 class="preg">¿Cuánto?</h1><div class="cuanto">${CUANTO.map((q) => `<button class="${a.cuanto === q.n ? 'sel' : ''}" style="--c:${q.col}" onclick="SINT.cuanto(${q.n})">${carita(c, q.boca)}<b>${q.t}</b><span class="barra-c">${[1, 2, 3, 4, 5].map((k) => `<i class="${k <= q.n ? 'on' : ''}"></i>`).join('')}</span></button>`).join('')}</div>`;
     } else if (p && p[0] === 'p') {
@@ -567,11 +578,38 @@
   }
   function cerrarCapa() { const o = document.getElementById('capa-sint'); if (o) { o.className = ''; o.innerHTML = ''; } }
 
+  function htmlInforme(inf, vivo, id) {
+    const barra = (y) => `<span class="mi-barra" aria-label="${y.n}/5">${[1, 2, 3, 4, 5].map((k) => `<i class="${k <= y.n ? 'on' : ''}" style="--c:${y.col}"></i>`).join('')}</span><b>${y.n}/5</b> <span class="mi-cuanto">${esc(y.ntxt)}</span>`;
+    const tar = (y) => `<div class="mi-sint ${y.al ? 'alerta' : ''}"><div class="mi-tit">${y.id ? pic(y.id, 'mini') : ''}<div><h3>${esc(y.tit)}</h3>${y.n ? `<div class="mi-int">${barra(y)}</div>` : ''}</div>${y.al ? `<span class="mi-aviso">${ICO.h('circle-alert', 18)}${esc(y.alT)}</span>` : ''}</div>
+      ${y.filas.length ? `<dl>${y.filas.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}
+      ${y.prev ? `<p class="mi-prev">${ICO.h('history', 16)}${esc(y.prev)}</p>` : ''}</div>`;
+    const ids = inf.emsIds || [];
+    const botones = vivo
+      ? `<button class="btn pri" onclick="SINT.guardarDiario()">${ICO.h('save', 22)}Guardar en el diario</button>`
+      : '';
+    const fin = vivo
+      ? `<button class="btn" onclick="SINT.nuevo()">${ICO.h('rotate-ccw', 22)}Empezar de nuevo</button>`
+      : `<button class="btn" onclick="SINT.borrarInforme('${id}', this)">${ICO.h('trash-2', 22)}Borrar informe</button>`;
+    return `<div class="medico informe"><button class="cerrar ico-btn" aria-label="Cerrar" onclick="SINT.cerrarCapa()">${ICO.h('x', 26)}</button>
+      <div class="med-cuerpo">${inf.svgs.map((sv, i) => `<div>${sv}${inf.etqs[i] ? `<small>${esc(inf.etqs[i])}</small>` : ''}</div>`).join('')}</div>
+      <div class="med-texto">
+        <div class="mi-cab"><div><div class="mi-eti">${esc(inf.eti)}</div><h2 data-notr>${esc(inf.nombre)}${inf.edad ? ` <small>· ${esc(inf.edad)}</small>` : ''}</h2></div><div class="mi-hora" data-notr>${esc(inf.hora)}</div></div>
+        ${inf.datos.length ? `<dl class="mi-datos">${inf.datos.map(([k, v]) => `<dt>${esc(k)}</dt><dd data-notr>${esc(v)}</dd>`).join('')}</dl>` : ''}
+        <div class="mi-com">${ICO.h('message-circle', 20)}<div><b>${esc(inf.comT)}</b><p>${esc(inf.com[0])}</p>${inf.com[1] ? `<p data-notr>${esc(inf.com[1])}</p>` : ''}</div></div>
+        ${inf.fis.length ? `<h4 class="mi-sec">${esc(inf.secMotivo)}</h4>${inf.fis.map(tar).join('')}` : ''}
+        ${inf.ems.length ? `<h4 class="mi-sec">${esc(inf.secEmo)}</h4>${inf.ems.map((x, i) => `<div class="med-item"><span>${ids[i] ? pic(ids[i], 'mini') : ''}</span><div>${esc(x)}</div></div>`).join('')}` : ''}
+        <p class="med-nota">${esc(inf.nota)}</p>
+        ${vivo ? '' : `<p class="med-nota no-imprimir">${ICO.h('library', 16)} Guardado en la biblioteca.</p>`}
+        <p class="med-nota no-imprimir" id="pdf-nota" hidden>Este navegador no permite enviar archivos directamente: el PDF se ha descargado. Desde Descargas puedes mandarlo por correo, WhatsApp o guardarlo en la nube.</p>
+        <div class="fila no-imprimir">${botones}<button class="btn" onclick="SINT.copiar(this)">${ICO.h('copy', 22)}Copiar texto</button><button class="btn pri" onclick="SINT.pdf(this)">${ICO.h('share-2', 22)}Enviar PDF</button><button class="btn" onclick="SINT.pdf(this, 1)">${ICO.h('download', 22)}Descargar PDF</button><button class="btn" onclick="window.print()">${ICO.h('printer', 22)}Imprimir</button>${fin}</div></div></div>`;
+  }
+
   // ---------- Acciones ----------
   const rp = () => { C().repintar(); scrollTo(0, 0); };
   window.SINT = { _cat: CAT, _dib: (v, c, a, d) => DIBV(v, c, a, d),
+    ampliar(on) { S.grande = !!on; C().repintar(); },
     girar() { S.atras = !S.atras; S.giro = true; C().repintar(); setTimeout(() => { S.giro = false; }, 450); },
-    empezar(id) { S.actual = { id, zona: [], cuanto: null, r: {}, cuando: null }; S.paso = 0; S.atras = false; if (!pasosDe(CAT[id], S.actual).length) return SINT.terminar(); rp(); },
+    empezar(id) { S.grande = false; S.actual = { id, zona: [], cuanto: null, r: {}, cuando: null }; S.paso = 0; S.atras = false; if (!pasosDe(CAT[id], S.actual).length) return SINT.terminar(); rp(); },
     resp(k, v, uno) {
       const a = S.actual, t = a.r[k] = a.r[k] || [];
       const i = t.indexOf(v);
@@ -582,9 +620,9 @@
     cuanto(n) { S.actual.cuanto = n; setTimeout(() => SINT.sig(), 250); C().repintar(); },
     tipo(k) { const t = S.actual.tipo; const i = t.indexOf(k); if (i >= 0) t.splice(i, 1); else t.push(k); C().repintar(); },
     cuando(k) { S.actual.cuando = k; C().repintar(); setTimeout(() => SINT.sig(), 250); },
-    sig() { S.paso++; if (S.paso >= pasosDe(CAT[S.actual.id], S.actual).length) return SINT.terminar(); rp(); },
-    atras() { if (S.paso === 0) return SINT.cancelar(); S.paso--; rp(); },
-    cancelar() { S.actual = null; S.paso = 0; S.hecho = null; rp(); },
+    sig() { if (!S.actual) return; S.grande = false; S.paso++; if (S.paso >= pasosDe(CAT[S.actual.id], S.actual).length) return SINT.terminar(); rp(); },
+    atras() { S.grande = false; if (S.paso === 0) return SINT.cancelar(); S.paso--; rp(); },
+    cancelar() { S.grande = false; S.actual = null; S.paso = 0; S.hecho = null; rp(); },
     terminar() {
       const a = S.actual;
       const i = S.lista.findIndex((x) => x.id === a.id);
@@ -597,15 +635,121 @@
     grande(k) { const r = RAPIDAS.find((x) => x[0] === k); capa(`<div class="gigante" style="--c:${r[3]}" onclick="SINT.cerrarCapa()"><div>${picto() ? pic(PR[k] || k, 'grande') : ICO.h(r[1], 220)}</div>${esc(r[2])}</div>`); },
     picto(v) { localStorage.setItem('anticipa.picto', v ? '1' : ''); C().repintar(); },
     resumen() {
-      const ctx = C().contexto(), c = ctx.prota;
+      const ctx = C().contexto(), c = ctx.prota, st = C().st;
+      const t = window.T || ((x) => x);
+      const lg = window.I18N ? I18N.lang() : 'es';
+      const min = (x) => (lg === 'de' ? x : x.toLowerCase());
+      const emo = new Set(GRUPOS[GRUPOS.length - 1].ids);
+      const fis = S.lista.filter((x) => !emo.has(x.id)).sort((a, b) => (b.cuanto || 0) - (a.cuanto || 0));
+      const ems = S.lista.filter((x) => emo.has(x.id));
       const zs = [...new Set(S.lista.flatMap((x) => x.zona || []))];
       const peor = Math.max(0, ...S.lista.map((x) => x.cuanto || 0));
-      capa(`<div class="medico"><button class="cerrar ico-btn" aria-label="Cerrar" onclick="SINT.cerrarCapa()">${ICO.h('x', 26)}</button>
-        <div class="med-cuerpo">${(() => { const cara = peor >= 4 ? 'mueca' : peor >= 3 ? 'triste' : 'tranquila'; const det = zs.some((z) => esDetras(c, z)); const del = !det || zs.some((z) => !esDetras(c, z)); return (del ? `<div>${cuerpo(c, zs, cara, false, 300, 440)}${det ? '<small>Por delante</small>' : ''}</div>` : '') + (det ? `<div>${cuerpo(c, zs, cara, false, 300, 440, true)}<small>Por detrás</small></div>` : ''); })()}</div>
-        <div class="med-texto"><div class="med-quien">${esc(c.nombre)} quiere decirle:</div>
-        ${S.lista.map((x) => `<div class="med-item"><span>${pic(x.id, 'mini')}</span><div>${esc(frase(c, x))}</div></div>`).join('')}
-        <p class="med-nota">Lo ha marcado ${esc(c.nombre)} con ayuda de su familia en la app, a las ${new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}. Comunica con apoyos visuales: hábleme despacio, de frente y con frases cortas.</p>
-        <div class="fila"><button class="btn pri" onclick="SINT.guardarDiario()">${ICO.h('save', 22)}Guardar en el diario</button><button class="btn" onclick="SINT.nuevo()">${ICO.h('rotate-ccw', 22)}Empezar de nuevo</button></div></div></div>`, 'claro');
+      const m = c.med || {};
+      const ahora = new Date();
+      const hora = ahora.toLocaleString(lg, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+      let edad = '';
+      if (m.nac) { const n = new Date(m.nac); if (!isNaN(n)) { let a = ahora.getFullYear() - n.getFullYear(); if (ahora < new Date(ahora.getFullYear(), n.getMonth(), n.getDate())) a--; edad = a >= 2 ? `${a} ${t('años')}` : `${Math.max(0, (ahora.getFullYear() - n.getFullYear()) * 12 + ahora.getMonth() - n.getMonth())} ${t('meses')}`; } }
+      if (!edad) { const e = (AV.OPC.edad.find((y) => y[0] === c.edad) || [])[1]; if (e) edad = t(e); }
+      const ETQ = { tipo: 'Características', clase: 'Tipo', esputo: 'Esputo', cantidad: 'Cantidad', momento: 'Predominio', como: 'Características', veces: 'Frecuencia', aspecto: 'Aspecto', cuando: 'Momento', beber: 'Tolerancia oral', color: 'Color', sangre: 'Sangre', dolor: 'Dolor asociado', mas: 'Asociado', grados: 'Temperatura', despues: 'Después', pasa: 'Otros', que: 'Micción' };
+      const ALERTA = /≥ ?39|conciencia|presíncope|no tolera líquidos|en reposo|NYHA (III|IV)|hematuria|sangre|melena|hematemesis|rectorragia|fecaloide|bilioso|cianosis/i;
+      const val = (q, k) => { const o = q.ops.find((y) => y[0] === k) || [k, k]; return o[2] ? t(o[2]) : min(t(sinEmoji(o[1]))); };
+      const filas = (x) => {
+        const d = CAT[x.id], r = respuestas(x), f = [];
+        if (x.zona && x.zona.length) f.push([t('Localización'), x.zona.map((z) => t(nombreZona(c, z))).join(', ')]);
+        for (const q of d.pregs) { const v = r[q.k]; if (v && v.length) f.push([t(ETQ[q.k] || 'Detalles'), (q.pre ? t(q.pre.trim()) + ' ' : '') + v.map((k) => val(q, k)).join(', ')]); }
+        if (x.cuando) f.push([t('Inicio'), min(t(CUANDO.find((y) => y[0] === x.cuando)[2]))]);
+        return f;
+      };
+      const alerta = (x) => { const d = CAT[x.id], r = respuestas(x); return (x.cuanto || 0) >= 4 || d.pregs.some((q) => (r[q.k] || []).some((k) => { const o = q.ops.find((y) => y[0] === k); return (o && ALERTA.test(o[2] || o[1])) || ROJAS.has(`${x.id}.${q.k}.${k}`); })); };
+      const hace30 = Date.now() - 30 * 864e5;
+      const previos = (x) => (st.diario || []).filter((e) => new Date(e.t) > hace30).flatMap((e) => e.items.filter((y) => y.id === x.id).map((y) => new Date(e.t).toLocaleDateString(lg, { day: 'numeric', month: 'short' }) + (y.cuanto ? ` (${y.cuanto}/5)` : '')));
+      const barra = (n) => `<span class="mi-barra" aria-label="${n}/5">${[1, 2, 3, 4, 5].map((k) => `<i class="${k <= n ? 'on' : ''}" style="--c:${CUANTO[n - 1].col}"></i>`).join('')}</span><b>${n}/5</b> <span class="mi-cuanto">${min(t(CUANTO[n - 1].t))}</span>`;
+      const tarjeta = (x) => { const d = CAT[x.id], pv = previos(x), al = alerta(x);
+        return `<div class="mi-sint ${al ? 'alerta' : ''}"><div class="mi-tit">${pic(x.id, 'mini')}<div><h3>${esc(t(d.frase))}</h3>${x.cuanto ? `<div class="mi-int">${barra(x.cuanto)}</div>` : ''}</div>${al ? `<span class="mi-aviso">${ICO.h('circle-alert', 18)}${t('A valorar')}</span>` : ''}</div>
+          ${filas(x).length ? `<dl>${filas(x).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}
+          ${pv.length ? `<p class="mi-prev">${ICO.h('history', 16)}${t('Ya lo marcó en los últimos 30 días')}: ${esc(pv.join(' · '))}</p>` : ''}</div>`; };
+      const datos = [[t('Diagnósticos'), m.diag], [t('Alergias'), m.alerg], [t('Medicación habitual'), m.medic]].filter((y) => y[1] && y[1].trim());
+      const comun = t('Comunica con apoyos visuales: hábleme despacio, de frente y con frases cortas.');
+      // texto plano para copiar en la historia clínica
+      const texto = [`${t('Informe de SAAC Med')} · ${c.nombre}${edad ? ' · ' + edad : ''} · ${hora}`,
+        ...datos.map(([k, v]) => `${k}: ${v}`),
+        '', t('Motivo de consulta (lo que marca en la app)') + ':',
+        ...fis.map((x) => `- ${t(CAT[x.id].frase)}${x.cuanto ? ` (${x.cuanto}/5)` : ''}${alerta(x) ? ' [' + t('A valorar') + ']' : ''}\n` + filas(x).map(([k, v]) => `    ${k}: ${v}`).join('\n') + (previos(x).length ? `\n    ${t('Ya lo marcó en los últimos 30 días')}: ${previos(x).join(', ')}` : '')),
+        ...(ems.length ? ['', t('Cómo se siente') + ':', ...ems.map((x) => '- ' + frase(c, x))] : []),
+        '', t('Comunicación') + ': ' + comun + (m.com ? ' ' + m.com : ''),
+        t('Marcado por el paciente con ayuda de su familia. No sustituye a la valoración clínica.')].join('\n');
+      SINT._texto = texto;
+      const cara = peor >= 4 ? 'mueca' : peor >= 3 ? 'triste' : 'tranquila';
+      const det = zs.some((z) => esDetras(c, z)), del = !det || zs.some((z) => !esDetras(c, z));
+      SINT._inf = { eti: t('Informe para el profesional sanitario'), nombre: c.nombre, edad, hora, datos,
+        comT: t('Cómo atenderle'), com: [comun, ...(m.com ? [m.com] : [])],
+        secMotivo: t('Motivo de consulta'), secEmo: t('Cómo se siente'),
+        fis: fis.map((x) => ({ tit: t(CAT[x.id].frase), n: x.cuanto || 0, col: x.cuanto ? CUANTO[x.cuanto - 1].col : '#ccc', ntxt: x.cuanto ? min(t(CUANTO[x.cuanto - 1].t)) : '', al: alerta(x), alT: t('A valorar'), filas: filas(x), prev: previos(x).length ? `${t('Ya lo marcó en los últimos 30 días')}: ${previos(x).join(' · ')}` : '' })),
+        ems: ems.map((x) => frase(c, x)),
+        nota: t('Marcado por el paciente con ayuda de su familia. No sustituye a la valoración clínica.'),
+        pie: `SAAC Med · saacmed.com · contacto@saacmed.com · ${t('Caras, personajes y animaciones: diseño de Santiago Díaz Fandiño (© {0}).').replace('{0}', '2026')}`,
+        svgs: [...(del ? [cuerpo(c, zs, cara, false, 300, 440)] : []), ...(det ? [cuerpo(c, zs, cara, false, 300, 440, true)] : [])],
+        etqs: det && del ? [t('Por delante'), t('Por detrás')] : det ? [t('Por detrás')] : [],
+        logo: 'img/marca/simbolo-128.png?v=2',
+        archivo: `informe-${(c.nombre || 'paciente').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase()}-${ahora.toISOString().slice(0, 10)}.pdf` };
+      SINT._inf.fis.forEach((y, i) => { y.id = fis[i].id; });
+      SINT._inf.emsIds = ems.map((x) => x.id);
+      // se guarda solo en la biblioteca (un informe por sesión; si se vuelve a abrir, se actualiza)
+      st.informes = st.informes || [];
+      if (!S.infId) S.infId = 'i' + Math.random().toString(36).slice(2, 9);
+      const reg = { id: S.infId, t: ahora.toISOString(), protaId: c.id, inf: SINT._inf, texto };
+      const j = st.informes.findIndex((y) => y.id === S.infId);
+      if (j >= 0) st.informes[j] = reg; else st.informes.unshift(reg);
+      st.informes = st.informes.slice(0, 100);
+      try { C().guardar(); } catch (e) { console.warn('SAAC Med: no se pudo guardar el informe', e); }
+      capa(htmlInforme(SINT._inf, true), 'claro');
+    },
+    verInforme(id) {
+      const r = (C().st.informes || []).find((y) => y.id === id); if (!r) return;
+      SINT._inf = r.inf; SINT._texto = r.texto;
+      capa(htmlInforme(r.inf, false, id), 'claro');
+    },
+    borrarInforme(id, b) {
+      if (b && b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = '¿Seguro?'; b.classList.add('acento'); return; }
+      const st = C().st; st.informes = (st.informes || []).filter((y) => y.id !== id);
+      if (S.infId === id) S.infId = null;
+      C().guardar(); cerrarCapa(); C().repintar();
+    },
+    listaInformes() {
+      const st = C().st, l = st.informes || [];
+      const lg = window.I18N ? I18N.lang() : 'es';
+      if (!l.length) return `<h2>Informes para el médico</h2><p class="sub">Aún no hay ninguno. Se guardan aquí solos cada vez que se prepara uno en «¿Qué me pasa?».</p>`;
+      return `<h2>Informes para el médico</h2><div class="lista-inf">${l.map((r) => {
+        const f = new Date(r.t).toLocaleString(lg, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        const qu = [...r.inf.fis.map((y) => y.tit), ...r.inf.ems].slice(0, 3).join(' · ');
+        const al = r.inf.fis.some((y) => y.al);
+        return `<div class="tarjeta inf-tar${al ? ' alerta' : ''}"><div class="inf-ico">${ICO.h('file-text', 30)}</div><div class="inf-txt"><b data-notr>${esc(r.inf.nombre)} · ${esc(f)}</b><small>${esc(qu)}${r.inf.fis.length + r.inf.ems.length > 3 ? ' …' : ''}</small></div>
+          <div class="fila"><button class="btn pri peq" onclick="SINT.verInforme('${r.id}')">${ICO.h('eye', 20)}Ver</button><button class="btn peq" onclick="SINT.borrarInforme('${r.id}', this)" aria-label="Borrar">${ICO.h('trash-2', 20)}</button></div></div>`;
+      }).join('')}</div>`;
+    },
+    async pdf(b, soloBajar) {
+      const t = window.T || ((x) => x);
+      const o = b.innerHTML; b.disabled = true; b.innerHTML = `${ICO.h('loader', 22)}${t('Preparando…')}`;
+      try {
+        const inf = SINT._inf;
+        const blob = await PDFSAAC.informe(inf);
+        const file = new File([blob], inf.archivo, { type: 'application/pdf' });
+        let compartido = false;
+        if (!soloBajar && navigator.canShare && navigator.canShare({ files: [file] })) {
+          try { await navigator.share({ files: [file], title: inf.eti, text: `${inf.eti} · ${inf.nombre}` }); compartido = true; } catch (e) { if (e && e.name === 'AbortError') compartido = true; }
+        }
+        if (!compartido) {
+          const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = inf.archivo; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 30000);
+          if (!soloBajar) { const n = document.getElementById('pdf-nota'); if (n) n.hidden = false; }
+        }
+      } catch (e) { console.error('SAAC Med pdf:', e); const n = document.getElementById('pdf-nota'); if (n) { n.hidden = false; n.textContent = t('No se pudo crear el PDF.'); } }
+      b.disabled = false; b.innerHTML = o;
+    },
+    copiar(b) {
+      const tx = SINT._texto || '';
+      const ok = () => { b.classList.add('sel'); const o = b.innerHTML; b.innerHTML = `${ICO.h('check', 22)}${(window.T || ((x) => x))('Copiado')}`; setTimeout(() => { b.innerHTML = o; b.classList.remove('sel'); }, 1800); };
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(tx).then(ok, () => {});
+      else { const a = document.createElement('textarea'); a.value = tx; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); ok(); } catch (e) { /* nada */ } a.remove(); }
     },
     guardarDiario() {
       const st = C().st;
@@ -614,7 +758,7 @@
       st.diario = st.diario.slice(0, 200);
       C().guardar(); cerrarCapa(); rp();
     },
-    nuevo() { S.lista = []; S.hecho = null; cerrarCapa(); rp(); },
+    nuevo() { S.lista = []; S.hecho = null; S.infId = null; cerrarCapa(); rp(); },
     cerrarCapa,
   };
 

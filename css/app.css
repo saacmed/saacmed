@@ -602,3 +602,66 @@ h3.anadir-gr{margin:16px 0 8px;font-size:16px;color:var(--marca-osc);text-transf
 .tarjeta.hosp .hosp-usar{background:none;border:0;padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer}
 .tarjeta.hosp .hosp-acc{display:flex;gap:8px;flex-wrap:wrap}
 .tarjeta.hosp .hosp-acc .btn{display:inline-flex;align-items:center;gap:6px}
+/* idioma */
+#idiomas{position:fixed;inset:0;background:#0006;z-index:80;display:flex;align-items:center;justify-content:center}
+#idiomas .idi-caja{background:#fff;border-radius:22px;padding:18px;display:grid;gap:10px;min-width:260px;box-shadow:0 20px 60px #0005}
+#idiomas button{font:inherit;font-size:20px;text-align:left;padding:14px 18px;border-radius:14px;border:2px solid var(--borde);background:#fff;display:flex;gap:12px;align-items:center}
+#idiomas button b{color:var(--marca);min-width:34px}
+#idiomas button.sel{border-color:var(--marca);background:#e7f4f2}
+#bidioma{flex:0 0 auto;margin-left:10px;display:inline-flex;align-items:center;gap:6px;border:2px solid var(--borde);background:#fff;border-radius:12px;padding:6px 10px;font:inherit;font-weight:800;color:var(--marca-osc,#1A455E)}
+@media (max-width:640px){#bidioma{position:absolute;right:12px;top:10px;margin:0}header{position:sticky}}
+.creditos.autoria{color:var(--tinta,#1d3b53);font-weight:700;font-size:14px;margin-bottom:2px}
+.creditos.autoria + .creditos{margin-top:0}
+/* cuerpo a pantalla completa para señalar */
+.vista-cuerpo .ampliar{position:absolute;top:8px;right:8px;z-index:2;background:#fff}
+.cuerpo-grande{position:fixed;inset:0;z-index:80;background:var(--fondo);display:flex;flex-direction:column;padding:10px 14px 12px;box-sizing:border-box}
+.cg-barra{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.cg-barra .girar{margin:0}
+.cg-barra .btn.pri{margin-left:auto}
+.cg-etq{font-weight:700;color:var(--suave)}
+.cg-cuerpo{flex:1;min-height:0;margin-top:10px;display:flex;justify-content:center;align-items:center}
+.cg-cuerpo .cuerpo{height:100%;width:auto;max-height:none;max-width:100%}
+.cuerpo-grande .elegidos{text-align:center;margin-top:8px;min-height:24px}
+/* informe para el médico */
+.informe{align-items:start}
+.med-campo{display:block;margin:8px 0}
+.med-campo span{display:block;font-size:14px;font-weight:700;color:var(--suave);margin-bottom:4px}
+.med-campo input,.med-campo textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px 12px;border:2px solid var(--borde);border-radius:12px;background:#fff}
+.mi-cab{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;border-bottom:3px solid var(--marca);padding-bottom:8px;margin-bottom:12px;flex-wrap:wrap}
+.mi-eti{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--marca);font-weight:800}
+.mi-cab h2{margin:2px 0 0;font-size:30px}.mi-cab h2 small{font-size:18px;color:var(--suave);font-weight:700}
+.mi-hora{color:var(--suave);font-size:15px}
+.mi-datos,.mi-sint dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:0 0 12px;font-size:17px}
+.mi-datos dt,.mi-sint dt{color:var(--suave);font-weight:700}.mi-datos dd,.mi-sint dd{margin:0}
+.mi-com{display:flex;gap:10px;background:#eef7f6;border-radius:14px;padding:10px 14px;margin-bottom:14px;color:var(--tinta)}
+.mi-com svg{flex:none;margin-top:3px;color:var(--marca)}.mi-com p{margin:3px 0 0;font-size:16px}
+.mi-sec{margin:16px 0 8px;font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--suave)}
+.mi-sint{border:2px solid var(--borde);border-radius:16px;padding:12px 14px;margin-bottom:10px;background:#fff}
+.mi-sint.alerta{border-color:#e0533d;background:#fff6f4}
+.mi-tit{display:flex;gap:12px;align-items:center;margin-bottom:8px}
+.mi-tit .picto.mini{width:56px;height:56px}
+.mi-tit h3{margin:0;font-size:24px}
+.mi-aviso{margin-left:auto;display:inline-flex;gap:4px;align-items:center;color:#c0392b;font-weight:800;font-size:14px;white-space:nowrap}
+.mi-int{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:16px}
+.mi-barra{display:inline-flex;gap:3px}.mi-barra i{width:18px;height:10px;border-radius:3px;background:#e4e0d8}.mi-barra i.on{background:var(--c)}
+.mi-cuanto{color:var(--suave)}
+.mi-prev{display:flex;gap:6px;align-items:center;margin:4px 0 0;color:var(--suave);font-size:14px}
+@media print{
+  body>*:not(#capa-sint){display:none!important}
+  #capa-sint{position:static!important;background:#fff!important;overflow:visible!important}
+  .medico{padding:0!important;grid-template-columns:220px 1fr!important}
+  .no-imprimir,.medico .cerrar{display:none!important}
+  .mi-sint{break-inside:avoid}
+}
+.creditos.contacto{margin-top:4px}
+/* paleta de la identidad (lámina de Santi, 27-12-2026): azul marino, teal calmado, aqua suave, albaricoque */
+:root{--tinta:#1A455E;--marca:#2C9697;--marca2:#F49257;--aqua:#52BAB0}
+header .logo .marca-sim{width:44px;height:44px;object-fit:contain}
+.q-sim{object-fit:contain}
+/* informes guardados en la biblioteca */
+.lista-inf{display:grid;gap:12px}
+.inf-tar{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.inf-tar .inf-ico{color:var(--marca);flex:none}
+.inf-tar .inf-txt{flex:1;min-width:200px;display:flex;flex-direction:column;gap:3px}
+.inf-tar .fila{margin:0}
+.inf-tar.alerta{border-left:5px solid var(--marca2)}

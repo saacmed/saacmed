@@ -8,7 +8,7 @@
   function inicial() {
     return {
       personas: [
-        { id: 'p1', papel: 'prota', nombre: 'Jesús', edad: 'nino', sexo: 'nino', piel: 2, cara: 'redonda', pelo: 'corto', colorPelo: '#3b2414', ojos: '#5a3a1e', superior: 'camiseta', colorSup: '#2d9cdb', estampado: '🦖', inferior: 'largo', colorInf: '#2f3e5c', zapatos: '#e94f37', colorAcc: '#e94f37', acc: {} },
+        { id: 'p1', papel: 'prota', nombre: '', edad: 'nino', sexo: 'nino', piel: 2, cara: 'redonda', pelo: 'corto', colorPelo: '#3b2414', ojos: '#5a3a1e', superior: 'camiseta', colorSup: '#2d9cdb', estampado: '🦖', inferior: 'largo', colorInf: '#2f3e5c', zapatos: '#e94f37', colorAcc: '#e94f37', acc: {} },
         { id: 'p2', papel: 'acomp', nombre: 'Mamá', edad: 'adulto', sexo: 'nina', piel: 2, cara: 'ovalada', pelo: 'largo', colorPelo: '#6a4125', ojos: '#5a3a1e', superior: 'sudadera', colorSup: '#9b51e0', estampado: '', inferior: 'largo', colorInf: '#2f3e5c', zapatos: '#ffffff', colorAcc: '#e36fa8', acc: { pendientes: true } },
         { id: 'p3', papel: 'acomp', nombre: 'Papá', edad: 'adulto', sexo: 'nino', piel: 2, cara: 'cuadrada', pelo: 'corto', colorPelo: '#1d1a1a', ojos: '#5a3a1e', superior: 'camisa', colorSup: '#27ae60', estampado: '', inferior: 'largo', colorInf: '#4f4f4f', zapatos: '#4f4f4f', colorAcc: '#2d9cdb', acc: { barba: true } },
         { id: 'med', papel: 'med', nombre: 'La médica', edad: 'adulto', sexo: 'nina', piel: 1, cara: 'ovalada', pelo: 'coleta', colorPelo: '#a8743c', ojos: '#3f7cc9', superior: 'bata', colorSup: '#4fc3f7', inferior: 'largo', colorInf: '#2f3e5c', zapatos: '#ffffff', colorAcc: '#2d9cdb', acc: { fonendo: true } },
@@ -41,7 +41,7 @@
 
   function contexto(h) {
     const c = {
-      prota: persona(st.protaId) || st.personas[0],
+      prota: (() => { const p = persona(st.protaId) || st.personas[0]; return p && !(p.nombre || '').trim() ? Object.assign({}, p, { nombre: T('Peque'), sinNombre: true }) : p; })(),
       acomps: ((h && Array.isArray(h.acompIds)) ? h.acompIds : st.acompIds).map(persona).filter(Boolean),
       med: persona('med'), enf: persona('enf'),
       coche: st.coche,
@@ -57,7 +57,7 @@
   V.inicio = () => {
     const c = contexto();
     const n = st.historias.length;
-    return `<section class="portada"><h1>Hola, ${esc(c.prota.nombre)}</h1><p class="sub">Prepara lo que va a pasar en el médico, paso a paso.</p></section>
+    return `<section class="portada"><h1>${c.prota.sinNombre ? 'Hola' : `Hola, ${esc(c.prota.nombre)}`}</h1><p class="sub">Prepara lo que va a pasar en el médico, paso a paso.</p></section>
     <div class="principal">
       <button class="tile grande" onclick="location.hash='#sintomas'"><span class="lienzo tono-a">${GESTOS.svg('contento', c.prota, null, 200, 230)}</span><span class="tx"><b>¿Qué me pasa?</b><small>${esc(c.prota.nombre)} señala qué le pasa, dónde y cuánto, y se lo enseña al médico.</small></span></button>
       <button class="tile grande" onclick="location.hash='#crear'"><span class="lienzo tono-b">${ESC.svg('consulta', c).replace('<svg', '<svg preserveAspectRatio="xMidYMid slice"')}</span><span class="tx"><b>Crear una historia</b><small>Elige qué va a pasar y mírala animada, de casa a casa.</small></span></button>
@@ -70,12 +70,15 @@
       <button class="tile" onclick="location.hash='#hospital'"><span class="lienzo">${HOSP.svgSuelto(c.hosp.id, '100%', '100%')}</span><b>Nuestro hospital</b><small>${esc(c.hosp.nombre)}</small></button>
       <button class="tile" onclick="location.hash='#fotos'"><span class="lienzo icono">${ICO.h('camera', 44)}</span><b>Fotos de verdad</b><small>Casa, coche, desayuno y hospital</small></button>
     </div>
-    <p class="creditos">Pictogramas de apoyo: Sergio Palao. Origen: ARASAAC (arasaac.org). Licencia CC BY-NC-SA. Propiedad: Gobierno de Aragón. Caras, personajes y animaciones: diseño de Santiago Díaz Fandiño (© 2026). Iconos: Lucide. · <a href="#quienes">Quiénes somos</a></p>`;
+    <p class="creditos autoria">Caras, personajes y animaciones: diseño de Santiago Díaz Fandiño (© 2026).</p>
+    <p class="creditos">Pictogramas de apoyo: autor Sergio Palao; origen ARASAAC (arasaac.org); licencia CC BY-NC-SA. Los pictogramas son propiedad del Gobierno de Aragón. Iconos: Lucide.</p>
+    <p class="creditos contacto"><a href="#quienes">Quiénes somos</a></p>
+    <p class="creditos contacto">Contacto: <a href="mailto:contacto@saacmed.com">contacto@saacmed.com</a></p>`;
   };
 
   // ------- Quiénes somos -------
   V.quienes = () => `<div class="quienes">
-    <div class="q-cab"><img class="q-sim" src="img/marca/simbolo.svg" alt=""><div><h1>Quiénes somos</h1><p class="sub">SAAC Med es <b>gratuita</b>. Para siempre y para todo el mundo.</p></div></div>
+    <div class="q-cab"><img class="q-sim" src="img/marca/simbolo.png?v=2" alt=""><div><h1>Quiénes somos</h1><p class="sub">SAAC Med es <b>gratuita</b>. Para siempre y para todo el mundo.</p></div></div>
     <section class="q-bloque"><span class="q-ico">${ICO.h('heart', 30)}</span><div>
       <p>Esta app nace de las inquietudes de la mamá y el papi de Jesús, un niño maravilloso autista. Ambos estudiaron psicología para entender y gestionar de la mejor manera la educación y cuidado de Jesús. Más tarde, conforme Jesús crecía, decidieron estudiar medicina para tener ese recurso en casa para Jesús. Mientras estudiaban, durante sus prácticas, como expertos psicólogos se dieron cuenta de lo necesaria que resulta una herramienta como esta para el buen desarrollo de la práctica médica en personas con necesidades especiales.</p>
       <p>Hoy en día las nuevas herramientas nos dotan de capacidad para generar este tipo de productos de apoyo.</p>
@@ -91,11 +94,12 @@
       <p class="creditos" style="margin:6px 0 0">Autor de los pictogramas: Sergio Palao. Origen: ARASAAC (<a href="https://arasaac.org" target="_blank" rel="noopener">arasaac.org</a>). Licencia: CC BY-NC-SA. Propiedad: Gobierno de Aragón (España).</p>
     </div></section>
     <p class="creditos">Caras, personajes y animaciones: diseño de Santiago Díaz Fandiño (© 2026). Iconos: Lucide.</p>
+    <p class="creditos contacto">Contacto: <a href="mailto:contacto@saacmed.com">contacto@saacmed.com</a></p>
     <p class="copy">© 2026 Elena Jiménez y Santiago Díaz. Todos los derechos reservados. Los pictogramas, las caras y los iconos mantienen las licencias de sus autores.</p>
   </div>`;
 
   V.personajes = () => {
-    const tarj = (p) => `<button class="tarjeta persona" onclick="location.hash='#editar/${p.id}'">${AV.svgSuelto(p, { boca: 'sonrisa' }, 160, 210)}<b>${esc(p.nombre)}</b><span class="etq ${p.id === st.protaId ? 'prota' : ''}">${p.id === st.protaId ? ICO.h('star', 15) + ' Protagonista' : PAPEL[p.papel]}</span></button>`;
+    const tarj = (p) => `<button class="tarjeta persona" onclick="location.hash='#editar/${p.id}'">${AV.svgSuelto(p, { boca: 'sonrisa' }, 160, 210)}<b>${p.nombre ? esc(p.nombre) : 'Sin nombre'}</b><span class="etq ${p.id === st.protaId ? 'prota' : ''}">${p.id === st.protaId ? ICO.h('star', 15) + ' Protagonista' : PAPEL[p.papel]}</span></button>`;
     return `<h1>Personajes</h1><p class="sub">Toca uno para cambiarlo. El protagonista sale en todas las historias.</p>
       <div class="rejilla">${st.personas.map(tarj).join('')}
       <button class="tarjeta anadir" onclick="ANT.nuevo('acomp')"><div class="ico">${ICO.h('plus', 40)}</div><b>Nuevo acompañante</b><small>Abuela, hermano, tía…</small></button>
@@ -116,16 +120,19 @@
     const p = persona(id);
     if (!p) return V.personajes();
     const O = AV.OPC;
-    return `<div class="fila" style="justify-content:space-between"><h1>${esc(p.nombre)}</h1>
+    return `<div class="fila" style="justify-content:space-between"><h1>${p.nombre ? esc(p.nombre) : 'Sin nombre'}</h1>
       <div class="fila"><button class="btn" onclick="ANT.azar()">${ICO.h('dices', 22)}Al azar</button><button class="btn pri" onclick="location.hash='#personajes'">Listo</button></div></div>
       <div class="editor"><div class="vista" id="vista">${AV.svgSuelto(p, { boca: 'sonrisa' }, 320, 420)}</div><div>
       <div class="grupo"><h3>Foto de la cara</h3><p class="sub" style="margin:0 0 8px">Opcional. Con foto, en las historias sale su cara de verdad (sin expresiones). Se queda en esta tablet.</p>
         <div class="fila"><label class="btn pri">${ICO.h('camera', 22)}${p.foto ? 'Cambiar la foto' : 'Hacer o elegir foto'}<input type="file" accept="image/*" hidden onchange="FOTOS.subirCara('${p.id}', this)"></label>${p.foto ? `<button class="btn" onclick="FOTOS.quitarCara('${p.id}')">Quitar foto (volver al dibujo)</button>` : ''}</div></div>
-      <div class="grupo"><h3>Nombre</h3><input type="text" value="${esc(p.nombre)}" oninput="ANT.pon('nombre',this.value,true)" maxlength="24">
+      <div class="grupo"><h3>Nombre</h3><input type="text" value="${esc(p.nombre)}" placeholder="Escribe su nombre" oninput="ANT.pon('nombre',this.value,true)" maxlength="24">
         <div class="opc" style="margin-top:10px">${Object.entries(PAPEL).map(([k, t]) => `<button class="${p.papel === k ? 'sel' : ''}" onclick="ANT.pon('papel','${k}')">${t}</button>`).join('')}</div>
         ${p.papel === 'prota' ? `<p style="margin:10px 0 0">${st.protaId === p.id ? 'Es el protagonista de las historias.' : `<button class="btn peq acento" onclick="ANT.hazProta('${p.id}')">Hacer protagonista</button>`}</p>` : ''}
         ${p.papel === 'acomp' ? `<p style="margin:10px 0 0"><button class="btn peq ${st.acompIds.includes(p.id) ? 'sel' : ''}" onclick="ANT.hazAcomp('${p.id}')">${st.acompIds.includes(p.id) ? '👍 Acompaña por defecto (toca para quitar)' : 'Que acompañe por defecto'}</button></p>` : ''}
       </div>
+      ${p.papel === 'prota' ? (() => { const m = p.med || {}; const campo = (k, t, ph, area) => `<label class="med-campo"><span>${t}</span>${area ? `<textarea rows="2" placeholder="${ph}" oninput="ANT.ponMed('${k}',this.value)">${esc(m[k] || '')}</textarea>` : `<input type="${k === 'nac' ? 'date' : 'text'}" placeholder="${ph}" value="${esc(m[k] || '')}" oninput="ANT.ponMed('${k}',this.value)">`}</label>`;
+        return `<div class="grupo"><h3>Para el médico</h3><p class="sub" style="margin:0 0 8px">Opcional. Sale en el informe que se enseña en la consulta. Se queda en este dispositivo.</p>
+        ${campo('nac', 'Fecha de nacimiento', '')}${campo('diag', 'Diagnósticos', 'Por ejemplo: TEA, epilepsia…')}${campo('alerg', 'Alergias', 'Ninguna conocida')}${campo('medic', 'Medicación habitual', 'Nombre y dosis')}${campo('com', 'Cómo comunica y qué le ayuda', 'Por ejemplo: entiende frases cortas, usa pictogramas; le calma su juguete…', true)}</div>`; })() : ''}
       ${grupoOpc('Edad', 'edad', O.edad, p)}
       ${grupoOpc('Chico o chica', 'sexo', O.sexo, p)}
       ${grupoColor('Color de piel', 'piel', AV.PIEL, p)}
@@ -211,12 +218,13 @@
   };
 
   V.mis = () => {
-    if (!st.historias.length) return `<h1>Mis historias</h1><div class="vacio"><div class="mini">${ESC.svg('casa_salir', contexto())}</div><div><b>Aún no hay ninguna historia guardada</b><p class="sub">Crea la primera: eliges qué va a pasar en el médico y ${esc(contexto().prota.nombre)} lo ve paso a paso, de casa a casa.</p><button class="btn pri gordo" onclick="location.hash='#crear'">${ICO.h('plus', 22)}Crear la primera</button></div></div>`;
+    const infs = window.SINT && SINT.listaInformes ? SINT.listaInformes() : '';
+    if (!st.historias.length) return `<h1>Mis historias</h1><div class="vacio"><div class="mini">${ESC.svg('casa_salir', contexto())}</div><div><b>Aún no hay ninguna historia guardada</b><p class="sub">Crea la primera: eliges qué va a pasar en el médico y ${esc(contexto().prota.nombre)} lo ve paso a paso, de casa a casa.</p><button class="btn pri gordo" onclick="location.hash='#crear'">${ICO.h('plus', 22)}Crear la primera</button></div></div>${infs}`;
     return `<h1>Mis historias</h1><div class="rejilla">${st.historias.map((h) => {
       const ctx = contexto(h);
       return `<div class="tarjeta"><div class="mini">${ESC.svg(h.pasos[Math.min(4, h.pasos.length - 1)].e, ctx)}</div><b>${esc(h.titulo)}</b><small>${esc(ctx.hosp.nombre)} · ${h.pasos.length} pasos</small>
         <div class="fila" style="margin-top:10px"><button class="btn pri peq" onclick="ANT.ver('${h.id}')">${ICO.h('play', 20)}Ver</button><button class="btn peq" onclick="location.hash='#crear/${h.id}'">${ICO.h('pencil', 20)}Cambiar</button>${window.VIDEO ? (() => { const e = VIDEO.estadoHistoria(h); return `<button class="btn peq" onclick="location.hash='#video/${h.id}'">${ICO.h('clapperboard', 20)}Vídeo${e.listos ? ` · ${e.listos}/${h.pasos.length}` : e.haciendo ? ' · haciéndose' : ''}</button>`; })() : ''}<button class="btn peq" id="bh-${h.id}" onclick="ANT.borrarHistoria('${h.id}')" aria-label="Borrar">${ICO.h('trash-2', 20)}</button></div></div>`;
-    }).join('')}</div>`;
+    }).join('')}</div>${infs}`;
   };
 
   // ---------------- Router ----------------
@@ -289,6 +297,7 @@
       if (sinRepintar) { $('#vista').innerHTML = AV.svgSuelto(p, { boca: 'sonrisa' }, 320, 420); return; }
       repintar();
     },
+    ponMed(k, v) { const p = persona(editando); if (!p) return; p.med = p.med || {}; p.med[k] = v.slice(0, 400); guardar(); },
     acc(k) { const p = persona(editando); p.acc = p.acc || {}; p.acc[k] = !p.acc[k]; guardar(); repintar(); },
     cara(b) { const p = persona(editando); $('#vista').innerHTML = AV.svgSuelto(p, { boca: b }, 320, 420); },
     azar() { const p = persona(editando); Object.assign(p, AV.azar({ edad: p.edad, sexo: p.sexo, nombre: p.nombre, papel: p.papel, id: p.id })); if (p.papel === 'med') { p.superior = 'bata'; p.acc.fonendo = true; } if (p.papel === 'enf') p.superior = 'pijama'; guardar(); repintar(); },
@@ -329,7 +338,7 @@
     },
     plantilla(id) {
       const p = ESC.PLANTILLAS.find((x) => x.id === id);
-      borrador = { id: null, titulo: p.id === 'libre' ? 'Mi historia' : `${p.t} en el ${hosp(st.hospId).nombre}`, hospId: st.hospId, acompIds: [...st.acompIds], pasos: p.pasos.map((e) => ({ e, txt: null })) };
+      borrador = { id: null, titulo: p.id === 'libre' ? T('Mi historia') : (window.I18N && I18N.lang() !== 'es' ? `${T(p.t)} · ${hosp(st.hospId).nombre}` : `${p.t} en el ${hosp(st.hospId).nombre}`), hospId: st.hospId, acompIds: [...st.acompIds], pasos: p.pasos.map((e) => ({ e, txt: null })) };
       repintar();
     },
     bacomp(id) {

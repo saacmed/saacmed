@@ -7,3 +7,5 @@ caras-reales.html
 servir.py
 img/caras/*.py
 img/marca/identidad-gemini.jpeg
+_antiguo/
+i18n/_claves_*.json
