@@ -716,6 +716,7 @@
     atras() { S.grande = false; if (S.paso === 0) return SINT.cancelar(); S.paso--; rp(); },
     cancelar() { S.grande = false; S.actual = null; S.paso = 0; S.hecho = null; rp(); },
     terminar() {
+      window.CUENTA && CUENTA.evento('que-me-pasa');
       const a = S.actual;
       const i = S.lista.findIndex((x) => x.id === a.id);
       if (i >= 0) S.lista[i] = a; else S.lista.push(a);

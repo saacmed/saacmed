@@ -536,21 +536,45 @@
 
     const falda = (col, largo) => `<path d="M ${n(-tw * 0.92)} ${n(hipY - 3)} L ${n(tw * 0.92)} ${n(hipY - 3)} L ${n(tw * 1.28)} ${n(hipY + leg * largo)} L ${n(-tw * 1.28)} ${n(hipY + leg * largo)} Z" fill="${col}"/>`;
     if (inf === 'falda' && sup !== 'vestido' && !sentado) s += falda(ci, 0.42);
+    // sujetador sencillo (tipo deportivo, color de la ropa de arriba); con pecho pequeño solo desde adolescente
+    const sujetador = (espalda) => {
+      const yB = shY + torso * 0.24, yI = shY + torso * 0.46, mayor = ['adolescente', 'adulto', 'mayor'].includes(c.edad), col = cs, cO = osc(cs, 0.78);
+      let b = '';
+      if (espalda) return `<rect x="${n(-tw * 0.98)}" y="${n(yI - torso * 0.12)}" width="${n(tw * 1.96)}" height="${n(torso * 0.12)}" rx="3" fill="${col}"/>` +
+        `<path d="M ${n(-tw * 0.45)} ${n(shY)} L ${n(-tw * 0.55)} ${n(yI - torso * 0.1)} M ${n(tw * 0.45)} ${n(shY)} L ${n(tw * 0.55)} ${n(yI - torso * 0.1)}" stroke="${col}" stroke-width="4" stroke-linecap="round"/>`;
+      if (mayor) b += [-1, 1].map((k) => `<ellipse cx="${n(k * tw * 0.4)}" cy="${n(yI - torso * 0.06)}" rx="${n(tw * 0.38)}" ry="${n(torso * 0.1)}" fill="${osc(piel, 0.9)}"/>`).join('');
+      b += `<path d="M ${n(-tw * 0.96)} ${n(yB + 4)} Q ${n(-tw * 0.5)} ${n(yB - 3)} ${n(-tw * 0.08)} ${n(yB + 5)} Q 0 ${n(yB + 7)} ${n(tw * 0.08)} ${n(yB + 5)} Q ${n(tw * 0.5)} ${n(yB - 3)} ${n(tw * 0.96)} ${n(yB + 4)} L ${n(tw * 0.97)} ${n(yI)} L ${n(-tw * 0.97)} ${n(yI)} Z" fill="${col}"/>`;
+      if (mayor) b += `<path d="M ${n(-tw * 0.78)} ${n(yI - 1)} Q ${n(-tw * 0.4)} ${n(yI + torso * 0.05)} ${n(-tw * 0.04)} ${n(yI - 1)} M ${n(tw * 0.04)} ${n(yI - 1)} Q ${n(tw * 0.4)} ${n(yI + torso * 0.05)} ${n(tw * 0.78)} ${n(yI - 1)}" stroke="${cO}" stroke-width="2" fill="none"/>`;
+      b += `<rect x="${n(-tw * 0.97)}" y="${n(yI - 4)}" width="${n(tw * 1.94)}" height="5" fill="${cO}"/>`;
+      b += `<path d="M ${n(-tw * 0.62)} ${n(shY)} L ${n(-tw * 0.66)} ${n(yB + 3)} M ${n(tw * 0.62)} ${n(shY)} L ${n(tw * 0.66)} ${n(yB + 3)}" stroke="${col}" stroke-width="4" stroke-linecap="round"/>`;
+      return b;
+    };
     // tronco
     const torsoPath = (yFin, ensancha = 0.92) => `M ${n(-tw)} ${n(shY + 7)} Q ${n(-tw)} ${n(shY)} ${n(-tw + 7)} ${n(shY)} L ${n(tw - 7)} ${n(shY)} Q ${n(tw)} ${n(shY)} ${n(tw)} ${n(shY + 7)} L ${n(tw * ensancha)} ${n(yFin)} L ${n(-tw * ensancha)} ${n(yFin)} Z`;
     let manga = cs, mangaCorta = false;
     if (atras) {
       mangaCorta = ['pijama', 'vestido', 'camiseta'].includes(sup);
       if (sup === 'bata') manga = '#f5f7fa';
-      const col = sup === 'bata' ? '#f5f7fa' : cs;
+      if (sup === 'sin') manga = piel;
+      const col = sup === 'bata' ? '#f5f7fa' : sup === 'sin' ? piel : cs;
       const fin = sup === 'bata' ? (sentado ? hipY + 4 : hipY + leg * 0.48) : sup === 'chubasquero' ? (sentado ? hipY + 4 : hipY + leg * 0.22) : sup === 'vestido' ? hipY : hipY + 4;
       s += `<path d="${torsoPath(fin, sup === 'bata' ? 1.12 : 0.92)}" fill="${col}"${sup === 'bata' ? ' stroke="#d5dbe3" stroke-width="2"' : ''}/>`;
       if (sup === 'vestido') s += falda(cs, sentado ? 0.3 : 0.55);
       s += `<path d="M ${n(-tw * 0.3)} ${n(shY + 1)} Q 0 ${n(shY + 5)} ${n(tw * 0.3)} ${n(shY + 1)}" stroke="${osc(col, 0.8)}" stroke-width="2.5" fill="none"/>`;
       s += `<path d="M 0 ${n(shY + torso * 0.15)} L 0 ${n(shY + torso * 0.85)}" stroke="${osc(col, 0.88)}" stroke-width="1.5" opacity="0.6"/>`;
       if (sup === 'sudadera' || sup === 'chubasquero') s += `<path d="M ${n(-tw * 0.62)} ${n(shY + 2)} Q 0 ${n(shY + torso * 0.42)} ${n(tw * 0.62)} ${n(shY + 2)} Z" fill="${osc(cs, 0.82)}"/>`;
+      if (sup === 'sin' && c.sexo === 'nina') s += sujetador(true);
       if (sup === 'capa') s += `<path d="M ${n(-tw * 0.95)} ${n(shY)} L ${n(tw * 0.95)} ${n(shY)} L ${n(tw * 1.5)} ${n(hipY + leg * 0.6)} L ${n(-tw * 1.5)} ${n(hipY + leg * 0.6)} Z" fill="${osc(cs, 0.85)}"/><text x="0" y="${n(shY + torso * 0.6)}" text-anchor="middle" font-size="${n(tw * 0.9)}" font-weight="900" fill="#f2c94c">★</text>`;
       if (acc.mochila) s += `<rect x="${n(-tw * 0.8)}" y="${n(shY + torso * 0.1)}" width="${n(tw * 1.6)}" height="${n(torso * 0.75)}" rx="${n(tw * 0.35)}" fill="${osc(ca, 0.85)}"/><rect x="${n(-tw * 0.55)}" y="${n(shY + torso * 0.5)}" width="${n(tw * 1.1)}" height="${n(torso * 0.25)}" rx="6" fill="${ca}"/>`;
+    } else if (sup === 'sin') {
+      // sin ropa de arriba (para la exploración): piel, ombligo; en chica, sujetador sencillo y poco pecho
+      manga = piel;
+      s += `<path d="${torsoPath(hipY + 4)}" fill="${piel}"/>`;
+      s += `<path d="M ${n(-tw * 0.28)} ${n(shY + 1)} Q 0 ${n(shY + 7)} ${n(tw * 0.28)} ${n(shY + 1)}" stroke="${osc(piel, 0.88)}" stroke-width="1.6" fill="none"/>`;
+      s += `<circle cx="0" cy="${n(hipY - torso * 0.16)}" r="2.4" fill="${osc(piel, 0.72)}"/>`;
+      if (c.sexo === 'nina') s += sujetador(false);
+      else s += `<path d="M ${n(-tw * 0.62)} ${n(shY + torso * 0.36)} q ${n(tw * 0.26)} 5 ${n(tw * 0.5)} 0 M ${n(tw * 0.12)} ${n(shY + torso * 0.36)} q ${n(tw * 0.25)} 5 ${n(tw * 0.5)} 0" stroke="${osc(piel, 0.86)}" stroke-width="1.8" fill="none"/>` +
+        `<circle cx="${n(-tw * 0.4)}" cy="${n(shY + torso * 0.4)}" r="1.8" fill="${osc(piel, 0.7)}"/><circle cx="${n(tw * 0.4)}" cy="${n(shY + torso * 0.4)}" r="1.8" fill="${osc(piel, 0.7)}"/>`;
     } else if (sup === 'bata') {
       manga = '#f5f7fa';
       const fin = sentado ? hipY + 4 : hipY + leg * 0.48;
@@ -594,7 +618,7 @@
       }
     }
     // Camiseta subida (para auscultar): se ve la piel del tronco y la ropa enrollada arriba.
-    if (o.camiseta === 'subida') {
+    if (o.camiseta === 'subida' && sup !== 'sin') {
       const yTop = shY + torso * 0.3, yFin = hipY + 3, colR = sup === 'bata' ? '#f5f7fa' : cs;
       s += `<path d="M ${n(-tw * 0.97)} ${n(yTop)} L ${n(tw * 0.97)} ${n(yTop)} L ${n(tw * 0.92)} ${n(yFin)} L ${n(-tw * 0.92)} ${n(yFin)} Z" fill="${piel}"/>`;
       if (atras) s += `<path d="M 0 ${n(yTop + 6)} L 0 ${n(yFin - 6)}" stroke="${osc(piel, 0.85)}" stroke-width="2.5" stroke-linecap="round"/>`;
@@ -604,7 +628,7 @@
     }
     // brazos
     const brazoV = (x, conPeluche) => {
-      let b = `<rect x="${n(x)}" y="${n(shY + 3)}" width="${n(aw)}" height="${n(armL)}" rx="${n(aw / 2)}" fill="${mangaCorta ? piel : manga}"/>`;
+      let b = `<rect x="${n(x)}" y="${n(shY + 3)}" width="${n(aw)}" height="${n(armL)}" rx="${n(aw / 2)}" fill="${mangaCorta ? piel : manga}"${sup === 'sin' ? ` stroke="${osc(piel, 0.86)}" stroke-width="1.3"` : ''}/>`;
       if (mangaCorta) b += `<rect x="${n(x - 1)}" y="${n(shY + 1)}" width="${n(aw + 2)}" height="${n(armL * 0.33)}" rx="${n(aw / 2)}" fill="${sup === 'vestido' ? cs : cs}"/>`;
       b += `<circle cx="${n(x + aw / 2)}" cy="${n(shY + 3 + armL)}" r="${n(aw * 0.62)}" fill="${piel}"/>`;
       if (conPeluche) {
@@ -628,7 +652,7 @@
     else if (al.der) { /* va después */ }
     else if (brazo === 'extendido') {
       const x = tw - 3, y = shY + 5;
-      s += `<rect x="${n(x)}" y="${n(y)}" width="${n(armL)}" height="${n(aw)}" rx="${n(aw / 2)}" fill="${mangaCorta ? piel : manga}"/>`;
+      s += `<rect x="${n(x)}" y="${n(y)}" width="${n(armL)}" height="${n(aw)}" rx="${n(aw / 2)}" fill="${mangaCorta ? piel : manga}"${sup === 'sin' ? ` stroke="${osc(piel, 0.86)}" stroke-width="1.3"` : ''}/>`;
       if (mangaCorta) s += `<rect x="${n(x)}" y="${n(y - 1)}" width="${n(armL * 0.33)}" height="${n(aw + 2)}" rx="${n(aw / 2)}" fill="${cs}"/>`;
       s += `<circle cx="${n(x + armL)}" cy="${n(y + aw / 2)}" r="${n(aw * 0.62)}" fill="${piel}"/>`;
     } else if (brazo === 'saluda') {
@@ -759,30 +783,46 @@
       s = s.slice(0, iCuerpo) + `<g transform="translate(0,${n(-L)})">` + s.slice(iCuerpo) + '</g>' +
         [-1, 1].map((k) => { const x = k * tw * 1.4; return `<path d="M ${n(k * tw * 1.02)} ${n(-L + 1)} L ${n(x)} ${n(-Rc * 2.1)} L ${n(x)} ${n(-Rc)}" stroke="${met}" stroke-width="3.5" fill="none" stroke-linejoin="round"/><ellipse cx="${n(x)}" cy="${n(-Rc)}" rx="${n(Rc * 0.45)}" ry="${n(Rc)}" fill="${neu}"/><ellipse cx="${n(x)}" cy="${n(-Rc)}" rx="${n(Rc * 0.18)}" ry="${n(Rc * 0.38)}" fill="${metO}"/>`; }).join('');
     }
-    // perro de asistencia: sentado al lado, de frente, con chaleco y correa hasta la mano de ese lado
+    // perro de asistencia: labrador sentado de perfil, mirando a la persona, con arnés de asistencia (chaleco, asa) y correa a la mano
     if (ayudas && acc.perro) {
-      const lado = acc.respirador && !acc.gotero ? 1 : -1;
-      let x = silla ? lado * (silla.xw + silla.rx + 34) : lado * (tw + aw + 34);
+      const lado = acc.respirador && !acc.gotero ? 1 : -1, f = -lado, K = 1.12;
+      let x = silla ? lado * (silla.xw + silla.rx + 62) : lado * (tw + aw + 64);
       if (acc.respirador && lado < 0) x -= tw * 1.0 + 10;
       if (acc.gotero && lado > 0) x += tw * 0.8;
-      const pe = '#d9a05b', peO = '#b37a3a', peC = '#f0cf9a', ch = '#2d6fb5', cuello = ca;
-      let d = `<path d="M ${n(14 * -lado)} -8 Q ${n(34 * -lado)} -4 ${n(36 * -lado)} -22" stroke="${peO}" stroke-width="7" fill="none" stroke-linecap="round"/>` +
-        [-1, 1].map((k) => `<ellipse cx="${n(k * 17)}" cy="-15" rx="14" ry="15" fill="${pe}"/><ellipse cx="${n(k * 21)}" cy="-3" rx="9" ry="4" fill="${peO}"/>`).join('') +
-        `<ellipse cx="0" cy="-40" rx="20" ry="31" fill="${pe}"/>` +
-        `<path d="M -19 -58 Q 0 -64 19 -58 L 18 -30 Q 0 -25 -18 -30 Z" fill="${ch}"/><ellipse cx="0" cy="-44.5" rx="4.2" ry="3.4" fill="#fff"/>` + [-4.6, -1.6, 1.6, 4.6].map((dx, i) => `<circle cx="${dx}" cy="${i % 3 ? -51.5 : -49.5}" r="1.7" fill="#fff"/>`).join('') + `` +
-        [-1, 1].map((k) => `<rect x="${n(k * 9 - 5)}" y="-30" width="10" height="28" rx="5" fill="${pe}"/><ellipse cx="${n(k * 9)}" cy="-3" rx="7.5" ry="4.5" fill="${peC}"/>`).join('') +
-        `<path d="M -15 -63 Q 0 -57 15 -63" stroke="${cuello}" stroke-width="4.5" fill="none" stroke-linecap="round"/>` +
-        [-1, 1].map((k) => `<ellipse cx="${n(k * 15.5)}" cy="-73" rx="6.5" ry="15" fill="${peO}" transform="rotate(${k * 10} ${n(k * 15.5)} -73)"/>`).join('') +
-        `<circle cx="0" cy="-80" r="16.5" fill="${pe}"/><ellipse cx="0" cy="-70" rx="10" ry="8" fill="${peC}"/>` +
-        `<ellipse cx="0" cy="-74.5" rx="4.2" ry="3.2" fill="#2b2b2b"/><path d="M 0 -71.5 L 0 -68 M -4 -66.5 Q 0 -64 4 -66.5" stroke="#2b2b2b" stroke-width="1.3" fill="none" stroke-linecap="round"/>` +
-        [-1, 1].map((k) => `<circle cx="${n(k * 7)}" cy="-84" r="2.6" fill="#2b2b2b"/><circle cx="${n(k * 7 + 0.8)}" cy="-84.8" r="0.8" fill="#fff"/>`).join('');
-      s += `<g transform="translate(${n(x)},0) scale(1.15)">${d}</g>`;
+      const pe = '#dcae6a', peO = '#bf8a45', peS = '#c99752', peC = '#f1d7a8', ch = '#2d6fb5', chO = '#1f5594', met = '#9aa6b2';
+      const d =
+        // cola apoyada en el suelo
+        `<path d="M -30 -10 Q -46 -6 -56 -9" stroke="${peO}" stroke-width="8" fill="none" stroke-linecap="round"/>` +
+        // anca y pata trasera
+        `<ellipse cx="-14" cy="-24" rx="23" ry="22" fill="${peS}"/><ellipse cx="-4" cy="-4.5" rx="16" ry="5.5" fill="${peO}"/>` +
+        // cuerpo erguido y pecho
+        `<path d="M -32 -18 Q -30 -58 0 -70 Q 22 -76 26 -58 Q 30 -36 22 -14 Q 4 -6 -20 -8 Z" fill="${pe}"/>` +
+        `<path d="M 20 -64 Q 31 -48 24 -24" stroke="${peC}" stroke-width="7" fill="none" stroke-linecap="round" opacity="0.8"/>` +
+        // patas delanteras (la del fondo más oscura)
+        `<rect x="7" y="-46" width="9" height="44" rx="4.5" fill="${peO}"/><ellipse cx="14" cy="-3.5" rx="8" ry="4" fill="${peO}"/>` +
+        `<rect x="14" y="-44" width="10" height="42" rx="5" fill="${pe}"/><ellipse cx="22" cy="-3.5" rx="9" ry="4.5" fill="${peC}"/>` +
+        // chaleco de asistencia con la huella, cinchas y asa rígida
+        `<path d="M -27 -50 Q -8 -66 16 -66 L 22 -44 Q 0 -36 -26 -34 Z" fill="${ch}"/>` +
+        `<path d="M 16 -66 L 22 -44" stroke="${chO}" stroke-width="5" stroke-linecap="round"/><path d="M -2 -40 L 0 -36" stroke="${chO}" stroke-width="5"/>` +
+        `<rect x="-14" y="-57" width="18" height="12" rx="3" fill="#fff"/>` +
+        `<ellipse cx="-5" cy="-49" rx="3.4" ry="2.8" fill="${ch}"/>` + [-9.4, -6.6, -3.4, -0.6].map((dx, k) => `<circle cx="${dx}" cy="${k % 3 ? -54.2 : -52.6}" r="1.4" fill="${ch}"/>`).join('') +
+        `<path d="M -16 -60 L -22 -86 L -6 -90 L 0 -64" stroke="${met}" stroke-width="3.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M -23 -86 L -5 -90" stroke="#2b3138" stroke-width="5.5" stroke-linecap="round"/>` +
+        // cuello y cabeza de perfil
+        `<path d="M 8 -66 Q 16 -86 26 -90 Q 32 -78 26 -62 Z" fill="${pe}"/>` +
+        `<path d="M 10 -72 Q 20 -66 28 -72" stroke="${ca}" stroke-width="4.5" fill="none" stroke-linecap="round"/>` +
+        `<ellipse cx="26" cy="-94" rx="15" ry="13" fill="${pe}"/>` +
+        `<path d="M 33 -101 Q 50 -100 54 -92 Q 55 -84 44 -83 L 32 -83 Z" fill="${pe}"/>` +
+        `<path d="M 36 -86 Q 46 -84 52 -88" stroke="${peC}" stroke-width="3" fill="none" stroke-linecap="round"/>` +
+        `<ellipse cx="53.5" cy="-95" rx="4.2" ry="3.4" fill="#2b2b2b"/><path d="M 52 -86 Q 46 -84 40 -85" stroke="#2b2b2b" stroke-width="1.3" fill="none" stroke-linecap="round"/>` +
+        `<circle cx="34" cy="-99" r="2.6" fill="#2b2b2b"/><circle cx="34.8" cy="-99.8" r="0.8" fill="#fff"/><path d="M 30 -104 Q 34 -106 38 -104" stroke="${peO}" stroke-width="1.6" fill="none" stroke-linecap="round"/>` +
+        `<path d="M 16 -102 Q 10 -98 12 -84 Q 14 -76 20 -80 Q 24 -90 22 -100 Z" fill="${peO}"/>`;
+      s += `<g transform="translate(${n(x)},0) scale(${n(K * f)},${n(K)})">${d}</g>`;
       // correa: del collar a la mano de ese lado (si hay brazo)
       if (!faltaB(lado)) {
         const hx = silla ? lado * (silla.xw - silla.rx * 0.3) : (lado > 0 ? tw + aw / 2 - 3 : -tw - aw / 2 + 3);
         const hy = silla ? -silla.Rw * 0.95 : shY + 3 + armL;
-        const cx = x - lado * 7, cy = -69;
-        s += `<path d="M ${n(cx)} ${n(cy)} Q ${n((cx + hx) / 2)} ${n(Math.max(cy, hy) + 14)} ${n(hx)} ${n(hy)}" stroke="${osc(ch, 0.8)}" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="${n(hx)}" cy="${n(hy)}" r="${n(aw * 0.62)}" fill="${piel}"/>`;
+        const cx = x + f * 18 * K, cy = -70 * K;
+        s += `<path d="M ${n(cx)} ${n(cy)} Q ${n((cx + hx) / 2)} ${n(Math.max(cy, hy) + 16)} ${n(hx)} ${n(hy)}" stroke="${chO}" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="${n(hx)}" cy="${n(hy)}" r="${n(aw * 0.62)}" fill="${piel}"/>`;
       }
     }
     return s;
@@ -883,7 +923,7 @@
       const lado = en ? xw + Rw * 0.4 : g.tw * 1.3;
       const izq = a.respirador ? (en ? lado + g.tw * 1.1 : g.tw * 2.0) : lado, der = a.gotero ? (en ? lado + g.tw * 0.55 : g.tw * 2.1) : lado;
       let iz = izq, de = der;
-      if (a.perro) { const base = (en ? xw + Rw * 0.4 : g.tw + g.aw) + 34 + 40; if (a.respirador && !a.gotero) de = Math.max(de, base + (a.gotero ? g.tw * 0.8 : 0)); else iz = Math.max(iz, base + (a.respirador ? g.tw + 10 : 0)); }
+      if (a.perro) { const base = (en ? xw + Rw * 0.4 : g.tw + g.aw) + 64 + 64; if (a.respirador && !a.gotero) de = Math.max(de, base + (a.gotero ? g.tw * 0.8 : 0)); else iz = Math.max(iz, base + (a.respirador ? g.tw + 10 : 0)); }
       k = Math.min(k, (ancho / 2 - 6) / Math.max(iz, de));
     }
     return `<svg viewBox="0 0 ${ancho} ${alto}" xmlns="http://www.w3.org/2000/svg"><ellipse cx="${ancho / 2}" cy="${alto - 12}" rx="${ancho * 0.28}" ry="8" fill="rgba(0,0,0,0.08)"/><g transform="translate(${ancho / 2},${alto - 12}) scale(${n(k)})">${dibujar(c, o)}</g></svg>`;
@@ -901,7 +941,7 @@
     complexion: [['delgado', 'Delgado/a'], ['normal', 'Normal'], ['fuerte', 'Fuerte'], ['grande', 'Grande']],
     colorPelo: ['#1d1a1a', '#3b2414', '#6a4125', '#a8743c', '#e2bc6b', '#f3e0a0', '#b5532a', '#77736e', '#9a9a9a', '#c7c4bd', '#ececec', '#3a6fd8', '#e36fa8', '#58b368'],
     ojos: ['#5a3a1e', '#1f1410', '#3f7cc9', '#4f9a5a', '#b5873a', '#7a8a99'],
-    superior: [['camiseta', 'Camiseta'], ['sudadera', 'Sudadera'], ['camisa', 'Camisa'], ['vestido', 'Vestido'], ['chubasquero', 'Abrigo'], ['capa', 'Superhéroe'], ['pijama', 'Pijama sanitario'], ['bata', 'Bata']],
+    superior: [['camiseta', 'Camiseta'], ['sudadera', 'Sudadera'], ['camisa', 'Camisa'], ['vestido', 'Vestido'], ['chubasquero', 'Abrigo'], ['capa', 'Superhéroe'], ['pijama', 'Pijama sanitario'], ['bata', 'Bata'], ['sin', 'Sin camiseta']],
     inferior: [['largo', 'Pantalón largo'], ['corto', 'Pantalón corto'], ['chandal', 'Chándal'], ['falda', 'Falda']],
     colores: ['#e94f37', '#f2994a', '#f2c94c', '#6fcf97', '#27ae60', '#2d9cdb', '#3a7bd5', '#2f3e5c', '#9b51e0', '#e36fa8', '#ffffff', '#bdbdbd', '#4f4f4f', '#1d1d1d', '#8d6e4f', '#a7d8f0'],
     estampado: ['', '⭐', '🦖', '🚗', '🐶', '⚽', '🌈', '🚀', '❤️', '🦄', '🐾', '🎵'],

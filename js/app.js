@@ -93,7 +93,7 @@
     </div>
     <p class="creditos autoria">Caras, personajes y animaciones: diseño de Santiago Díaz Fandiño (© 2026).</p>
     <p class="creditos">Pictogramas de apoyo: autor Sergio Palao; origen ARASAAC (arasaac.org); licencia CC BY-NC-SA. Los pictogramas son propiedad del Gobierno de Aragón. Iconos: Lucide.</p>
-    <p class="creditos contacto"><a href="#quienes">Quiénes somos</a></p>
+    <p class="creditos contacto"><a href="#quienes">Quiénes somos</a> · <a href="#privacidad">Privacidad</a></p>
     <p class="creditos contacto">Contacto: <a href="mailto:contacto@saacmed.com">contacto@saacmed.com</a></p>`;
   };
 
@@ -101,13 +101,15 @@
   V.quienes = () => `<div class="quienes">
     <div class="q-cab"><img class="q-sim" src="img/marca/simbolo.png?v=2" alt=""><div><h1>Quiénes somos</h1><p class="sub">SAAC Med es <b>gratuita</b>. Para siempre y para todo el mundo.</p></div></div>
     <section class="q-bloque"><span class="q-ico">${ICO.h('heart', 30)}</span><div>
-      <p>Esta app nace de las inquietudes de la mamá y el papi de Jesús, un niño maravilloso autista. Ambos estudiaron psicología para entender y gestionar de la mejor manera la educación y cuidado de Jesús. Más tarde, conforme Jesús crecía, decidieron estudiar medicina para tener ese recurso en casa para Jesús. Mientras estudiaban, durante sus prácticas, como expertos psicólogos se dieron cuenta de lo necesaria que resulta una herramienta como esta para el buen desarrollo de la práctica médica en personas con necesidades especiales.</p>
+      <p>Esta app nace de las inquietudes de la mamá y el papi de Jesús, un niño maravilloso autista. <b>Elena</b> es psicóloga y trabajadora social; <b>Santiago</b> es psicólogo y estudiante de Medicina. Los dos estudiaron psicología para entender y acompañar de la mejor manera la educación y el cuidado de Jesús, y más tarde, conforme Jesús crecía, Santiago empezó Medicina para que Jesús tuviera ese recurso en casa. En las prácticas, con su mirada de psicólogos, se dieron cuenta de lo necesaria que resulta una herramienta como esta para el buen desarrollo de la práctica médica con personas con necesidades especiales.</p>
       <p>Hoy en día las nuevas herramientas nos dotan de capacidad para generar este tipo de productos de apoyo.</p>
       <p>Con la intención de mejorar la vida de las personas que necesitan sistemas alternativos y aumentativos de la comunicación, se crea esta app y se pone a disposición de tod@s de manera gratuita.</p>
     </div></section>
     <section class="q-bloque"><span class="q-ico">${ICO.h('house', 30)}</span><div>
       <h2>Tus datos, en tu casa</h2>
-      <p>Lo que creas aquí (personajes, historias, fotos) se queda en tu dispositivo: no se sube a ningún sitio. Solo si conectas tu cuenta de Google o de ElevenLabs para hacer vídeos, la imagen de los pasos que elijas se envía a ese servicio, y siempre te lo pregunta antes.</p>
+      <p>Lo que creas aquí (personajes, historias, fotos) se queda en tu dispositivo: no se sube a ningún sitio. Para entrar solo te pedimos un correo electrónico, que es lo único que guardamos. Si conectas tu cuenta de Google o de ElevenLabs para hacer vídeos, la imagen de los pasos que elijas se envía a ese servicio, y siempre te lo pregunta antes.</p>
+      <p><a href="#privacidad">Política de privacidad y aviso legal</a></p>
+      ${window.REG && REG.sesion() ? `<p class="sub">Has entrado con <b>${esc(REG.sesion().correo || '')}</b>. <button class="btn peq" onclick="REG.salir()">Cerrar sesión</button></p>` : ''}
     </div></section>
     <section class="q-bloque"><span class="q-ico">${ICO.h('image', 30)}</span><div>
       <h2>Pictogramas de ARASAAC</h2>
@@ -118,6 +120,9 @@
     <p class="creditos contacto">Contacto: <a href="mailto:contacto@saacmed.com">contacto@saacmed.com</a></p>
     <p class="copy">© 2026 Elena Jiménez y Santiago Díaz. Todos los derechos reservados. Los pictogramas, las caras y los iconos mantienen las licencias de sus autores.</p>
   </div>`;
+
+  // ------- Política de privacidad -------
+  V.privacidad = () => `<div class="quienes privacidad">${window.REG ? REG.politica() : ''}<p class="creditos contacto">Contacto: <a href="mailto:contacto@saacmed.com">contacto@saacmed.com</a></p></div>`;
 
   V.personajes = () => {
     const tarj = (p) => `<button class="tarjeta persona" onclick="location.hash='#editar/${p.id}'">${AV.svgSuelto(p, { boca: 'sonrisa' }, 160, 210)}<b>${p.nombre ? esc(p.nombre) : 'Sin nombre'}</b><span class="etq ${p.id === st.protaId ? 'prota' : ''}">${p.id === st.protaId ? ICO.h('star', 15) + ' Protagonista' : PAPEL[p.papel]}</span></button>`;
@@ -167,7 +172,7 @@
       ${grupoOpc('Cuerpo', 'complexion', O.complexion, p)}
       ${p.edad === 'adulto' || p.edad === 'mayor' ? grupoOpc('Arrugas', 'arrugas', O.arrugas, p) : ''}
       ${p.edad === 'adulto' || p.edad === 'mayor' || p.edad === 'adolescente' ? `${grupoOpc('Barba', 'barba', O.barba, p)}${grupoOpc('Bigote', 'bigote', O.bigote, p)}${p.barba || p.bigote ? grupoColor('Color de la barba', 'colorBarba', O.colorPelo, p) : ''}` : ''}
-      ${grupoOpc('Ropa de arriba', 'superior', O.superior, p)}
+      ${grupoOpc('Ropa de arriba', 'superior', p.papel === 'prota' ? O.superior : O.superior.filter((o) => o[0] !== 'sin'), p)}
       ${grupoColor('Color de la ropa de arriba', 'colorSup', O.colores, p)}
       <div class="grupo"><h3>Dibujo de la camiseta</h3><div class="opc">${O.estampado.map((e) => `<button class="emo ${(p.estampado || '') === e ? 'sel' : ''}" onclick="ANT.pon('estampado','${e}')" aria-label="${e ? ICO.de(e) : 'Sin dibujo'}">${e ? ICO.t(e, 26) : ICO.h('ban', 22)}</button>`).join('')}</div></div>
       ${grupoOpc('Ropa de abajo', 'inferior', O.inferior, p)}
@@ -262,7 +267,7 @@
     altoCab();
     document.querySelectorAll('#nav a').forEach((a) => a.classList.toggle('activo', a.dataset.v === v || (v === 'editar' && a.dataset.v === 'personajes')));
     const nav = $('#nav'); nav.classList.remove('mas-abierto');
-    nav.querySelector('.mas').classList.toggle('activo', ['personajes', 'editar', 'coche', 'hospital', 'fotos', 'quienes', 'eleven'].includes(v));
+    nav.querySelector('.mas').classList.toggle('activo', ['personajes', 'editar', 'coche', 'hospital', 'fotos', 'quienes', 'eleven', 'privacidad'].includes(v));
   }
   // Alto de la cabecera fija: el avatar del editor se pega justo debajo.
   function altoCab() { const h = document.querySelector('header'); if (h) document.documentElement.style.setProperty('--alto-cab', (getComputedStyle(h).position === 'sticky' ? h.offsetHeight : 0) + 'px'); }
@@ -274,6 +279,7 @@
   // ---------------- Reproductor ----------------
   const R = { h: null, i: 0, t: null, inicio: 0, pausa: false };
   function abrir(h) {
+    window.CUENTA && CUENTA.evento('historia-vista');
     R.h = h; R.i = 0; R.pausa = !st.ajustes.auto;
     $('#rep').classList.add('abierto');
     document.documentElement.requestFullscreen?.().catch(() => {});
@@ -383,6 +389,7 @@
     anadir(e) { borrador.pasos.push({ e, txt: null }); repintar(); setTimeout(() => scrollTo(0, document.body.scrollHeight), 50); },
     descartar() { borrador = null; location.hash = '#crear'; repintar(); },
     guardarHistoria() {
+      window.CUENTA && CUENTA.evento('historia-guardada');
       if (!borrador.id) { borrador.id = uid(); st.historias.unshift(borrador); }
       else st.historias = st.historias.map((h) => (h.id === borrador.id ? borrador : h));
       guardar(); const id = borrador.id; borrador = null; location.hash = '#mis';

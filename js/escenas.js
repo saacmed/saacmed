@@ -72,7 +72,8 @@
     const al = AV.alcance(san, 1, lt, { pose: 'sentado' });
     const m = [sx - al.T[0] * ks, S + al.T[1] * ks];
     let s = pared(op.pared || '#e3f2fd', '#cfd8dc') + (op.fondo || '');
-    if (op.camilla) s += camilla(px, asientoY(ctx.prota, kp));
+    if (op.asiento) s += op.asiento(ctx);
+    else if (op.camilla) s += camilla(px, asientoY(ctx.prota, kp));
     else s += silla(px, asientoY(ctx.prota, kp), '#4fc3f7', 100);
     if (op.acomp !== false) s += grupo(ctx, acs(ctx).length > 1 ? [165, 85, 20, 225] : [110], 1.15, { boca: 'sonrisa' });
     s += op.envuelve ? op.envuelve(per(ctx.prota, px, kp, oP), o, ctx) : per(ctx.prota, px, kp, oP);
@@ -812,11 +813,176 @@
     },
   });
 
+  // ---------- Dentista (limpieza y empaste) ----------
+  // El paciente en el sillón del dentista; la dentista (el personaje «médico», con mascarilla) en su taburete.
+  const conMascarilla = (c) => Object.assign({}, c, { med: Object.assign({}, c.med, { acc: Object.assign({}, (c.med && c.med.acc) || {}, { mascarilla: true, fonendo: false }) }) });
+  const dentistaN = 'la dentista';
+  const sillonDental = (c) => {
+    const kp = 1.3, x = 300, y = asientoY(c.prota, kp), g = AV.geometria(c.prota, { pose: 'sentado' });
+    const yHom = S + g.shY * kp, yCab = S + g.headY * kp, col = '#26a69a', colO = '#1f8a80';
+    return `<rect x="${x - 10}" y="${y + 10}" width="20" height="${S - y - 14}" fill="#b0bec5"/><rect x="${x - 70}" y="${S - 10}" width="140" height="10" rx="5" fill="#90a4ae"/>` +
+      `<rect x="${x - 60}" y="${yHom - 26}" width="120" height="${y - yHom + 30}" rx="22" fill="${colO}"/>` +
+      `<rect x="${x - 34}" y="${yCab - 16}" width="68" height="${Math.max(30, yHom - yCab - 6)}" rx="18" fill="${col}"/>` +
+      `<rect x="${x - 82}" y="${y - 8}" width="164" height="22" rx="11" fill="${col}"/>` +
+      // escupidera y vaso
+      `<rect x="200" y="${y - 6}" width="8" height="${S - y + 6}" fill="#b0bec5"/><ellipse cx="204" cy="${y - 12}" rx="26" ry="10" fill="#eceff1" stroke="#b0bec5" stroke-width="3"/><ellipse cx="204" cy="${y - 14}" rx="15" ry="5" fill="#b3e5fc"/>` +
+      // lámpara del techo
+      `<path d="M 520 0 L 520 40 Q 520 70 470 76" stroke="#90a4ae" stroke-width="7" fill="none" stroke-linecap="round"/><g transform="translate(450,84) rotate(20)"><rect x="-34" y="-14" width="68" height="28" rx="12" fill="#eceff1" stroke="#90a4ae" stroke-width="3"/><rect x="-24" y="6" width="48" height="8" rx="4" fill="#fff59d"/></g>`;
+  };
+  const DENT = { objetivo: 'boca', boca: 'abierta', agarre: [34, 8], pared: '#e0f7fa' };
+  const dentista = (c, op) => exploracion(conMascarilla(c), Object.assign({}, DENT, { fondo: '', asiento: sillonDental }, op));
+  const mango = (m, p, col = '#cfd8dc', w = 6) => `<line x1="${m[0]}" y1="${m[1]}" x2="${p[0]}" y2="${p[1]}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`;
+  const espejito = (m, o) => mango(m, [o[0] + 9, o[1] + 1]) + `<circle cx="${o[0] + 6}" cy="${o[1]}" r="6" fill="#e3f2fd" stroke="#90a4ae" stroke-width="2"/>`;
+  const luzLampara = (o) => `<path d="M 436 96 L ${o[0] - 10} ${o[1] - 8} L ${o[0] + 12} ${o[1] + 8} L 462 98 Z" fill="#fff59d" opacity="0.35"><animate attributeName="opacity" values="0.25;0.45;0.25" dur="2s" repeatCount="indefinite"/></path>`;
+  const ruidito = (x, y, t, col) => `<text x="${x}" y="${y}" font-size="30" font-weight="900" fill="${col}" font-family="system-ui" opacity="0">${t}<animate attributeName="opacity" values="0;1;0" dur="1s" repeatCount="indefinite"/></text>`;
+
+  Object.assign(E, {
+    den_sillon: {
+      t: 'El sillón del dentista', i: '🦷',
+      txt: (c) => `${quien(c)} se sienta en el sillón del dentista. El sillón se mueve despacio hacia atrás. Arriba hay una luz.`,
+      d: (c) => dentista(c, { boca: 'sonrisa', agarre: [70, 40], instrumento: () => '', encima: () => bocadillo(640, 170, 'el sillón se mueve', 230) }),
+    },
+    den_espejo: {
+      t: 'La luz y el espejito', i: '🔦',
+      txt: (c) => `${quien(c)} abre la boca grande. ${dentistaN.replace(/^./, (x) => x.toUpperCase())} mira los dientes con un espejito pequeño. No duele.`,
+      d: (c) => dentista(c, { instrumento: (o, m) => espejito(m, o), encima: (o) => luzLampara(o) + bocadillo(650, 170, 'boca grande', 170) }),
+    },
+    den_limpia: {
+      t: 'Limpian los dientes', i: '🪥',
+      txt: (c) => `Limpian los dientes con un cepillito que da vueltas. Hace «zzzz» y hace cosquillas. Sale un poco de agua.`,
+      d: (c) => dentista(c, { animMano: 'frota',
+        instrumento: (o, m) => mango(m, [o[0] + 8, o[1] + 2], '#eceff1', 7) + `<g transform="translate(${o[0] + 6},${o[1] + 2})"><circle r="5" fill="#4fc3f7"/><path d="M -5 0 L 5 0 M 0 -5 L 0 5" stroke="#fff" stroke-width="2">${mueve('0;360', '0;1', 0.6, 'rotate')}</path></g>`,
+        encima: (o) => luzLampara(o) + ruidito(560, 70, 'zzzz', '#0288d1') + rotulo(560, 120, 'cosquillas', '#26a69a', '1;1', '0;1', 4, 28) }),
+    },
+    den_aspira: {
+      t: 'El tubito que sorbe el agua', i: '💧',
+      txt: (c) => `Ponen un tubito en la boca que sorbe el agua, como una pajita. Hace un ruido: «sssss». ${quien(c)} sigue con la boca abierta.`,
+      d: (c) => dentista(c, { agarre: [30, 10],
+        instrumento: (o, m) => mango(m, [o[0] + 8, o[1] + 2]) + tubo([o[0] - 6, o[1] + 4], [230, 330], '#eceff1', 7) + `<circle cx="${o[0] - 6}" cy="${o[1] + 4}" r="4" fill="#90a4ae"/>`,
+        encima: (o) => luzLampara(o) + ruidito(560, 80, 'sssss', '#546e7a') }),
+    },
+    den_enjuaga: {
+      t: 'Me enjuago', i: '🥤',
+      txt: (c) => `${quien(c)} coge un vasito de agua, se enjuaga la boca y escupe en la pila. ¡Muy bien!`,
+      d: (c) => dentista(c, { boca: 'sonrisa', agarre: [70, 40], instrumento: () => '',
+        paciente: (o) => `<g>${mueve('0 0;0 0;-60 40;-60 40', '0;0.5;0.6;1', 4)}<g transform="translate(${o[0] - 30},${o[1] + 12})"><path d="M -10 -14 L 10 -14 L 7 14 L -7 14 Z" fill="#e1f5fe" stroke="#81d4fa" stroke-width="2"/><rect x="-8" y="-4" width="16" height="16" fill="#81d4fa" opacity="0.7"/></g></g>`,
+        encima: () => bocadillo(640, 170, 'enjuaga y escupe', 220) }),
+    },
+    den_anestesia: {
+      t: 'Dormir el diente', i: '💉',
+      txt: (c) => `Para que no duela, ${dentistaN} duerme el diente. Primero pone una crema y luego un pinchacito pequeño. Después la boca se nota rara, como gorda. Es normal.`,
+      d: (c) => dentista(c, {
+        instrumento: (o) => `<g>${mueve('40 -14;40 -14;0 0;0 0', '0;0.3;0.45;1', 5)}<g transform="translate(${o[0] + 6},${o[1] + 2}) rotate(-15)"><rect x="0" y="-2" width="22" height="4" fill="#90a4ae"/><rect x="20" y="-8" width="36" height="16" rx="4" fill="#e3f2fd" stroke="#64b5f6" stroke-width="2"/></g></g>`,
+        encima: (o) => luzLampara(o) + `<g class="a-chispa">${estrellaD(560, 70, 26)}</g>` + ['1', '2', '3'].map((t, i) => `<text x="${600 + i * 50}" y="90" font-size="42" font-weight="900" fill="#1A455E" font-family="system-ui" opacity="0">${t}${opac('0;1;1;0', `0;${0.2 + i * 0.2};0.85;1`, 5)}</text>`).join('') }),
+    },
+    den_torno: {
+      t: 'El cepillo que hace ruido', i: '🦷',
+      txt: (c) => `${dentistaN.replace(/^./, (x) => x.toUpperCase())} quita lo malo del diente con un cepillo que hace mucho ruido: «iiiiii». Sale agua y el tubito la sorbe. No duele porque el diente está dormido.`,
+      d: (c) => dentista(c, { agarre: [36, 6],
+        instrumento: (o, m) => mango(m, [o[0] + 8, o[1] + 1], '#b0bec5', 9) + `<g transform="translate(${o[0] + 2},${o[1]})">${gotitas()}</g>` + tubo([o[0] - 6, o[1] + 6], [230, 330], '#eceff1', 7),
+        encima: (o) => luzLampara(o) + ruidito(560, 80, 'iiiiii', '#e94f37') + rotulo(560, 130, 'no duele', '#27ae60', '1;1', '0;1', 4, 28) }),
+    },
+    den_empaste: {
+      t: 'Rellenan el agujerito', i: '⭐',
+      txt: (c) => `Ahora rellenan el agujerito del diente con una pasta blanca, como plastilina. Así el diente queda arreglado.`,
+      d: (c) => dentista(c, {
+        instrumento: (o, m) => mango(m, [o[0] + 8, o[1] + 1]) + `<ellipse cx="${o[0] + 5}" cy="${o[1] + 1}" rx="5" ry="3" fill="#fff" stroke="#cfd8dc"/>`,
+        encima: (o) => luzLampara(o) + bocadillo(650, 170, 'pasta blanca', 180) }),
+    },
+    den_luz: {
+      t: 'La luz azul', i: '💡',
+      txt: (c) => `Con una luz azul la pasta se pone dura. ${quien(c)} se pone unas gafas de colores o cierra los ojos. Dura muy poco.`,
+      d: (c) => dentista(Object.assign({}, c, { prota: Object.assign({}, c.prota, { acc: Object.assign({}, c.prota.acc || {}, { gafasSol: true }) }) }), { agarre: [36, 6],
+        instrumento: (o, m) => mango(m, [o[0] + 10, o[1]], '#eceff1', 8) + `<circle cx="${o[0] + 4}" cy="${o[1]}" r="9" fill="#4fc3f7" opacity="0.8"><animate attributeName="r" values="6;12;6" dur="1s" repeatCount="indefinite"/></circle>`,
+        encima: () => ['1', '2', '3'].map((t, i) => `<text x="${560 + i * 50}" y="90" font-size="42" font-weight="900" fill="#0288d1" font-family="system-ui" opacity="0">${t}${opac('0;1;1;0', `0;${0.2 + i * 0.2};0.85;1`, 5)}</text>`).join('') }),
+    },
+    den_muerde: {
+      t: 'Muerdo el papel de colores', i: '😬',
+      txt: (c) => `${quien(c)} muerde un papelito de colores para ver si el diente está bien. Luego aprieta los dientes y los mueve un poco.`,
+      d: (c) => dentista(c, { boca: 'sonrisa',
+        instrumento: (o, m) => mango(m, [o[0] + 12, o[1] + 2]) + `<rect x="${o[0] - 4}" y="${o[1] - 2}" width="18" height="6" rx="1" fill="#1e88e5"/><rect x="${o[0] - 4}" y="${o[1] - 2}" width="18" height="3" fill="#e53935"/>`,
+        encima: () => bocadillo(660, 170, 'muerde', 130) }),
+    },
+    den_fin: {
+      t: '¡Dientes limpios y fuertes!', i: '⭐',
+      txt: (c) => `¡Ya está! ${quien(c)} se baja del sillón con los dientes limpios. Lo ha hecho muy bien.`,
+      d: (c) => dentista(c, { boca: 'feliz', agarre: [70, 40], instrumento: () => '', encima: () => estrellas() + rotulo(520, 110, '¡muy bien!', '#27ae60', '1;1', '0;1', 3, 40) }),
+    },
+    den_dormida: {
+      t: 'La boca sigue dormida un rato', i: '⏳',
+      txt: (c) => `La boca sigue dormida un rato. Hay que tener cuidado de no morderse el labio ni la lengua, y esperar para comer hasta que se pase.`,
+      d: (c) => pared('#fff8e1', '#d7c4a8') + ventana(560, 80) + reloj(400, 110) + per(c.prota, 260, 1.3, { boca: 'sonrisa' }) + grupo(c, [120, 60, 470, 540], 1.15, { boca: 'sonrisa' }) + bocadillo(520, 250, 'esperar para comer', 240),
+    },
+  });
+
+  // ---------- Curar una herida (con o sin puntos) ----------
+  const HER = { objetivo: 'codo', brazoP: 'extendido', sanitario: 'enf', camilla: true, pared: '#e0f2f1', agarre: [26, -10],
+    fondo: `<rect x="600" y="120" width="150" height="110" rx="8" fill="#fff" stroke="#b0bec5" stroke-width="3"/><path d="M 615 150 h 120 M 615 180 h 120 M 615 210 h 120" stroke="#cfd8dc" stroke-width="4"/>` };
+  const herida = (o, e) => {
+    const x = o[0], y = o[1];
+    const raja = `<path d="M ${x - 14} ${y + 2} Q ${x} ${y - 3} ${x + 14} ${y - 2}" stroke="${e === 'cosida' ? '#c97a6d' : '#c62828'}" stroke-width="${e === 'cosida' ? 2.5 : 4}" fill="none" stroke-linecap="round"/>`;
+    if (e === 'tapada') return `<rect x="${x - 18}" y="${y - 12}" width="36" height="24" rx="3" fill="#fff" stroke="#b0bec5" stroke-width="2"/><rect x="${x - 24}" y="${y - 4}" width="48" height="8" fill="#f5f5f5" stroke="#cfd8dc" opacity="0.9"/>`;
+    let s = e === 'abierta' ? `<ellipse cx="${x}" cy="${y}" rx="18" ry="9" fill="#ef9a9a" opacity="0.6"/>` : '';
+    s += raja;
+    if (e === 'cosida') s += [-9, -3, 3, 9].map((d) => `<path d="M ${x + d - 2} ${y - 6} L ${x + d + 2} ${y + 5}" stroke="#1a237e" stroke-width="2" stroke-linecap="round"/>`).join('');
+    return s;
+  };
+  const her = (c, op) => exploracion(c, Object.assign({}, HER, op));
+  Object.assign(E, {
+    her_mira: {
+      t: 'Miran la herida', i: '👀',
+      txt: (c) => `${quien(c)} se sienta en la camilla y enseña la herida. ${nom(c.enf, 'La enfermera')} la mira con cuidado, sin tocar.`,
+      d: (c) => her(c, { boca: 'sonrisa', agarre: [40, -30], instrumento: () => '', paciente: (o) => herida(o, 'abierta'), encima: () => bocadillo(470, 80, 'la miramos', 160) }),
+    },
+    her_lava: {
+      t: 'Lavan con agua', i: '💧',
+      txt: (c) => `Lavan la herida con agua limpia (suero). Está fresquita. Así sale la suciedad.`,
+      d: (c) => her(c, { paciente: (o) => herida(o, 'abierta'),
+        instrumento: (o, m) => `<rect x="${m[0] - 10}" y="${m[1] - 34}" width="20" height="34" rx="6" fill="#e1f5fe" stroke="#81d4fa" stroke-width="2"/><g transform="translate(${m[0] - 2},${m[1] + 2})">${gotitas()}</g>`,
+        encima: () => `<g class="a-flota">${ICO.en('snowflake', 440, 90, 36, '#4fa3e0', '#fff')}</g>` + rotulo(470, 102, 'fresquito', '#1e88e5', '1;1', '0;1', 4, 30) }),
+    },
+    her_desinf: {
+      t: 'Un líquido que limpia', i: '🧴',
+      txt: (c) => `Ponen un líquido que mata los bichitos con una gasa. A veces pica un poquito y se pasa enseguida.`,
+      d: (c) => her(c, { animMano: 'frota', paciente: (o) => herida(o, 'limpia'),
+        instrumento: (o, m) => `<rect x="${m[0] - 16}" y="${m[1] - 2}" width="18" height="14" rx="3" fill="#fff" stroke="#cfd8dc" stroke-width="2"/>`,
+        encima: () => rotulo(450, 100, 'pica un poquito', '#e67e22', '1;1', '0;1', 4, 30) }),
+    },
+    her_anest: {
+      t: 'Dormir la piel (si hay que coser)', i: '💉',
+      txt: (c) => `Si hay que coser, primero duermen la piel con un pinchacito. ${quien(c)} puede mirar a otro lado y contar 1, 2, 3. Después ya no duele.`,
+      d: (c) => her(c, { paciente: (o) => herida(o, 'limpia'),
+        instrumento: (o) => `<g>${mueve('40 -14;40 -14;0 0;0 0', '0;0.3;0.45;1', 5)}<g transform="translate(${o[0] + 8},${o[1]}) rotate(-20)"><rect x="0" y="-2" width="22" height="4" fill="#90a4ae"/><rect x="20" y="-8" width="30" height="16" rx="4" fill="#e3f2fd" stroke="#64b5f6" stroke-width="2"/></g></g>`,
+        encima: () => `<g class="a-chispa">${estrellaD(210, 90, 30)}</g>` + rotulo(150, 46, 'mira aquí', '#1A455E', '1;1', '0;1', 5, 28) +
+          ['1', '2', '3'].map((t, i) => `<text x="${420 + i * 56}" y="100" font-size="46" font-weight="900" fill="#1A455E" font-family="system-ui" opacity="0">${t}${opac('0;1;1;0', `0;${0.2 + i * 0.2};0.85;1`, 5)}</text>`).join('') }),
+    },
+    her_cose: {
+      t: 'Unos puntos para cerrar', i: '🧵',
+      txt: (c) => `Con unos puntos pequeños cierran la herida, para que se cure antes. Se nota que tocan, pero no duele. En unos días se quitan.`,
+      d: (c) => her(c, { paciente: (o) => `<g opacity="0">${herida(o, 'limpia')}${opac('1;0;0', '0;0.55;1', 6)}</g><g opacity="0">${herida(o, 'cosida')}${opac('0;1;1', '0;0.55;1', 6)}</g>`,
+        instrumento: (o, m) => mango(m, [o[0] + 6, o[1] - 2], '#90a4ae', 4) + `<path d="M ${o[0] + 6} ${o[1] - 2} q -4 6 -10 4" stroke="#1a237e" stroke-width="1.5" fill="none"/>`,
+        encima: () => rotulo(440, 100, 'no duele', '#27ae60', '1;1', '0;1', 6, 32) + bocadillo(430, 165, 'quieto un ratito', 200) }),
+    },
+    her_gasa: {
+      t: 'Gasa y esparadrapo', i: '🩹',
+      txt: (c) => `Tapan la herida con una gasa y esparadrapo para que esté limpia. Hay que dejarla seca y no tocarla.`,
+      d: (c) => her(c, { boca: 'sonrisa', paciente: (o) => herida(o, 'tapada'), agarre: [30, -24], instrumento: () => '', encima: () => rotulo(450, 100, 'gasa nueva ✓', '#27ae60', '1;1', '0;1', 4, 32) }),
+    },
+    her_fin: {
+      t: '¡Herida curada!', i: '⭐',
+      txt: (c) => `¡Ya está! ${quien(c)} ha sido muy valiente. Otro día vuelven para mirar la herida y, si tiene puntos, quitarlos.`,
+      d: (c) => her(c, { boca: 'feliz', paciente: (o) => herida(o, 'tapada'), agarre: [40, -30], instrumento: () => '', encima: () => rotulo(420, 110, '¡valiente!', '#27ae60', '1;1', '0;1', 4, 44) + estrellas() }),
+    },
+  });
+
   const PLANTILLAS = [
     { id: 'analitica', t: 'Análisis de sangre', i: '🩸', pasos: ['casa_salir', 'coche_ida', 'llegada', 'espera', 'sangre', 'desayuno', 'coche_vuelta', 'casa_llegar'] },
     { id: 'revision', t: 'Revisión con el médico', i: '🩺', pasos: ['casa_salir', 'coche_ida', 'llegada', 'espera', 'consulta', 'peso', 'auscultacion', 'boca', 'oidos', 'coche_vuelta', 'casa_llegar'] },
     { id: 'vacuna', t: 'Vacuna', i: '💉', pasos: ['casa_salir', 'coche_ida', 'llegada', 'espera', 'consulta', 'vacuna', 'coche_vuelta', 'casa_llegar'] },
     { id: 'curas', t: 'Curas', i: '🩹', pasos: ['casa_salir', 'coche_ida', 'llegada', 'espera', 'curas', 'coche_vuelta', 'casa_llegar'] },
+    { id: 'dentista', t: 'Dentista: limpieza', i: '🦷', pasos: ['casa_salir', 'coche_ida', 'llegada', 'espera', 'den_sillon', 'den_espejo', 'den_limpia', 'den_aspira', 'den_enjuaga', 'den_fin', 'coche_vuelta', 'casa_llegar'] },
+    { id: 'empaste', t: 'Dentista: empaste', i: '🦷', pasos: ['casa_salir', 'coche_ida', 'llegada', 'espera', 'den_sillon', 'den_espejo', 'den_anestesia', 'den_torno', 'den_empaste', 'den_luz', 'den_muerde', 'den_enjuaga', 'den_fin', 'coche_vuelta', 'den_dormida', 'casa_llegar'] },
+    { id: 'herida', t: 'Curar una herida', i: '🩹', pasos: ['casa_salir', 'coche_ida', 'llegada', 'espera', 'her_mira', 'her_lava', 'her_desinf', 'her_anest', 'her_cose', 'her_gasa', 'her_fin', 'coche_vuelta', 'casa_llegar'] },
     { id: 'radiografia', t: 'Radiografía', i: '🦴', pasos: ['casa_salir', 'coche_ida', 'llegada', 'espera', 'radiografia', 'coche_vuelta', 'casa_llegar'] },
     { id: 'urgencias', t: 'Urgencias', i: '🚑', pasos: ['casa_salir', 'coche_ida', 'llegada', 'espera', 'consulta', 'temperatura', 'tension', 'auscultacion', 'oidos', 'coche_vuelta', 'casa_llegar'] },
     { id: 'p_ausc', proc: true, t: 'Auscultación', i: '🩺', pasos: ['consulta', 'aus_ropa', 'aus_pecho', 'aus_respira', 'aus_aguanta', 'aus_espalda', 'aus_vestir'] },
@@ -830,6 +996,9 @@
     { id: 'p_espi', proc: true, t: 'Espirometría', i: '💨', pasos: ['espera', 'espi_sienta', 'espi_pinza', 'espi_boquilla', 'espi_sopla', 'espi_repite'] },
     { id: 'p_tac', proc: true, t: 'TAC', i: '🩻', pasos: ['espera', 'tac_sala', 'tac_via', 'tac_dentro', 'tac_aguanta', 'tac_fin'] },
     { id: 'p_rm', proc: true, t: 'Resonancia', i: '🧲', pasos: ['espera', 'rm_metal', 'rm_cascos', 'rm_dentro', 'rm_espera', 'rm_fin'] },
+    { id: 'p_dlimp', proc: true, t: 'Limpieza de dientes', i: '🪥', pasos: ['espera', 'den_sillon', 'den_espejo', 'den_limpia', 'den_aspira', 'den_enjuaga', 'den_fin'] },
+    { id: 'p_empaste', proc: true, t: 'Empaste', i: '🦷', pasos: ['espera', 'den_sillon', 'den_espejo', 'den_anestesia', 'den_torno', 'den_empaste', 'den_luz', 'den_muerde', 'den_enjuaga', 'den_fin', 'den_dormida'] },
+    { id: 'p_herida', proc: true, t: 'Cura de una herida (con puntos)', i: '🧵', pasos: ['espera', 'her_mira', 'her_lava', 'her_desinf', 'her_anest', 'her_cose', 'her_gasa', 'her_fin'] },
     { id: 'libre', t: 'Empezar de cero', i: '✏️', pasos: ['casa_salir', 'coche_ida', 'llegada'] },
   ];
 
@@ -858,6 +1027,8 @@
     ['Espirometría paso a paso', ['espi_sienta', 'espi_pinza', 'espi_boquilla', 'espi_sopla', 'espi_repite']],
     ['TAC paso a paso', ['tac_sala', 'tac_via', 'tac_dentro', 'tac_aguanta', 'tac_fin']],
     ['Resonancia paso a paso', ['rm_metal', 'rm_cascos', 'rm_dentro', 'rm_espera', 'rm_fin']],
+    ['Dentista paso a paso', ['den_sillon', 'den_espejo', 'den_limpia', 'den_aspira', 'den_enjuaga', 'den_anestesia', 'den_torno', 'den_empaste', 'den_luz', 'den_muerde', 'den_fin', 'den_dormida']],
+    ['Curar una herida paso a paso', ['her_mira', 'her_lava', 'her_desinf', 'her_anest', 'her_cose', 'her_gasa', 'her_fin']],
     ['Sacar sangre paso a paso', ['san_sienta', 'san_goma', 'san_limpia', 'san_pincha', 'san_tubos', 'san_algodon', 'san_tirita']],
   ];
   const dentro = new Set(GRUPOS.flatMap((g) => g[1]));
