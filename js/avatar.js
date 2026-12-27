@@ -332,11 +332,12 @@
     if (o.espalda) { const pd = o.dibujoSimple ? null : (cabezaSAAC(c, r, piel, hp, acc, boca, true) ?? cabezaProDetras(c, r, piel, hp, acc)); return pd !== null ? pd : cabezaDetras(c, r, piel, hp, acc); }
     const fotoC = fotoDe(c, o);
     if (fotoC) {
-      // Cara con foto real: círculo recortado con borde blanco (la expresión no cambia).
-      const id = 'cf' + (++fotoId), R = r * 1.12;
-      return `<defs><clipPath id="${id}"><circle r="${n(R)}"/></clipPath></defs><circle r="${n(R + 2.5)}" fill="#fff"/>` +
-        `<image href="${fotoC}" x="${n(-R)}" y="${n(-R)}" width="${n(R * 2)}" height="${n(R * 2)}" clip-path="url(#${id})" preserveAspectRatio="xMidYMid slice"/>` +
-        `<circle r="${n(R + 1)}" fill="none" stroke="${osc(PIEL[c.piel] || PIEL[2], 0.8)}" stroke-width="1.5"/>`;
+      // Cara con foto real: exactamente lo que quedó dentro del óvalo del recortador (fotos.js: centro +0,04, semiejes 0,66 × 0,86
+      // del radio del círculo). El óvalo se escala a la altura de la cabeza dibujada (la expresión no cambia).
+      const id = 'cf' + (++fotoId), K = r * 1.28, ex = K * 0.66, ey = K * 0.86, ecy = K * 0.04;
+      return `<defs><clipPath id="${id}"><ellipse cy="${n(ecy)}" rx="${n(ex)}" ry="${n(ey)}"/></clipPath></defs><ellipse cy="${n(ecy)}" rx="${n(ex + 2.5)}" ry="${n(ey + 2.5)}" fill="#fff"/>` +
+        `<image href="${fotoC}" x="${n(-K)}" y="${n(-K)}" width="${n(K * 2)}" height="${n(K * 2)}" clip-path="url(#${id})" preserveAspectRatio="xMidYMid slice"/>` +
+        `<ellipse cy="${n(ecy)}" rx="${n(ex + 1)}" ry="${n(ey + 1)}" fill="none" stroke="${osc(PIEL[c.piel] || PIEL[2], 0.8)}" stroke-width="1.5"/>`;
     }
     if (!o.dibujoSimple) { const pr = cabezaSAAC(c, r, piel, hp, acc, boca) ?? cabezaPro(c, r, piel, hp, acc, boca); if (pr !== null) return pr; }
     let s = o.sinDetras ? '' : peloDetras(c.pelo, r, hp);

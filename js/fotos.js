@@ -95,11 +95,11 @@
     const ctx = cv.getContext('2d'), W = cv.width, rc = W * 0.42;
     ctx.fillStyle = '#222'; ctx.fillRect(0, 0, W, W);
     dibujar(ctx, W);
-    ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.beginPath(); ctx.rect(0, 0, W, W); ctx.arc(W / 2, W / 2, rc, 0, Math.PI * 2, true); ctx.fill();
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(W / 2, W / 2, rc, 0, Math.PI * 2); ctx.stroke();
-    // Guía: óvalo de la cara (frente a barbilla), línea de los ojos y eje central.
-    ctx.setLineDash([8, 7]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-    ctx.beginPath(); ctx.ellipse(W / 2, W / 2 + rc * 0.04, rc * 0.66, rc * 0.86, 0, 0, Math.PI * 2); ctx.stroke();
+    // Lo que queda dentro del óvalo es exactamente la cara que se usa en el avatar (avatar.js recorta con el mismo óvalo).
+    ctx.fillStyle = 'rgba(0,0,0,0.62)'; ctx.beginPath(); ctx.rect(0, 0, W, W); ctx.ellipse(W / 2, W / 2 + rc * 0.04, rc * 0.66, rc * 0.86, 0, 0, Math.PI * 2, true); ctx.fill('evenodd');
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(W / 2, W / 2 + rc * 0.04, rc * 0.66, rc * 0.86, 0, 0, Math.PI * 2); ctx.stroke();
+    // Guía: línea de los ojos y eje central.
+    ctx.setLineDash([8, 7]); ctx.lineWidth = 2;
     ctx.strokeStyle = 'rgba(255,209,102,0.95)';
     ctx.beginPath(); ctx.moveTo(W / 2 - rc * 0.55, W / 2 - rc * 0.08); ctx.lineTo(W / 2 + rc * 0.55, W / 2 - rc * 0.08); ctx.stroke();
     ctx.strokeStyle = 'rgba(255,255,255,0.45)';
@@ -154,10 +154,10 @@
     Object.assign(R, { img, x: 0, y: 0, z: 1.4, rot: 0, id, modo: modo === 'video' ? 'video' : 'avatar' });
     const p = C().persona(id) || {};
     const vid = R.modo === 'video';
-    capa(`<div class="recorte ${vid ? '' : 'con-prev'}"><h2>${vid ? 'Cara para el vídeo' : 'Coloca la cara dentro del círculo'}</h2>
+    capa(`<div class="recorte ${vid ? '' : 'con-prev'}"><h2>${vid ? 'Cara para el vídeo' : 'Coloca la cara dentro del óvalo'}</h2>
       <p class="sub">${vid ? `Solo se usa al hacer el vídeo con IA. <b>El avatar de ${esc(p.nombre || 'esta persona')} no cambia.</b>` : 'Esta foto sustituye la cara dibujada en las historias.'}</p>
       <div class="rec-zona"><canvas id="rec-cv" width="400" height="400"></canvas>${vid ? '' : '<div class="rec-prev"><div id="rec-prev"></div><small>Así queda</small></div>'}</div>
-      <p class="sub" id="rec-ayuda">Los ojos en la línea amarilla y la barbilla abajo, dentro del óvalo. Arrastra para mover; pellizca o usa la rueda para acercar.</p>
+      <p class="sub" id="rec-ayuda">Lo que queda dentro del óvalo es la cara que saldrá en el avatar. Los ojos en la línea amarilla y la barbilla abajo. Arrastra para mover; pellizca o usa la rueda para acercar.</p>
       <label class="zoom"><span>Tamaño</span><input id="rec-z" type="range" min="1" max="5" step="0.02" value="1.4" oninput="FOTOS.zoom(this.value)"></label>
       <label class="zoom"><span>Girar</span><input id="rec-r" type="range" min="-45" max="45" step="0.5" value="0" oninput="FOTOS.girar(this.value)"></label>
       <div class="fila"><button class="btn" onclick="FOTOS.girar(0, true)">Enderezar</button><button class="btn" onclick="FOTOS.cerrar()">Cancelar</button><button class="btn pri" onclick="FOTOS.usarCara()">${vid ? 'Usar para el vídeo' : 'Usar esta cara'}</button></div></div>`);

@@ -758,7 +758,7 @@ header .logo .marca-sim{width:44px;height:44px;object-fit:contain}
 .recorte .zoom{font-size:15px;font-weight:700}
 .recorte .zoom span{min-width:64px;text-align:left}
 .recorte .fila{flex-wrap:wrap}
-.cara-mini{width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid var(--borde);flex:0 0 auto}
+.cara-mini{width:42px;height:54px;border-radius:50%;object-fit:cover;object-position:50% 58%;border:2px solid var(--borde);flex:0 0 auto}
 .foto-nec .cara-mini{margin:4px auto}
 .foto-nec .fila{justify-content:center;margin-top:6px}
 @media (max-width:640px){.rec-zona{flex-direction:column}.rec-prev{flex-basis:auto;flex-direction:row}.rec-prev svg{width:90px}.recorte{padding:14px;max-height:100dvh;overflow:auto}}
