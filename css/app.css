@@ -784,3 +784,5 @@ header .logo .marca-sim{width:44px;height:44px;object-fit:contain}
   .editor .vista svg{max-height:27vh;width:auto;max-width:100%;margin:0 auto}
 }
 @media (min-width:641px) and (max-width:860px) and (orientation:portrait){.editor .vista svg{max-height:30vh}}
+.err-enlaces{display:flex;flex-wrap:wrap;gap:6px 10px;margin-top:6px}
+.err-enlaces a{display:inline-flex;align-items:center;gap:4px;font-weight:800;color:var(--marca-osc);background:#fff;border:2px solid var(--borde);border-radius:999px;padding:4px 10px;text-decoration:none}

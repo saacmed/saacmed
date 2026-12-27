@@ -1606,7 +1606,11 @@
   "Espalda": "Costas",
   "Darle la vuelta": "Virar",
   "Haciendo la imagen realista…": "A fazer a imagem realista…",
-  "Sin foto: en el vídeo sale una persona realista parecida al personaje (no su cara).": "Sem foto: no vídeo aparece uma pessoa realista parecida com a personagem (não a sua cara)."
+  "Sin foto: en el vídeo sale una persona realista parecida al personaje (no su cara).": "Sem foto: no vídeo aparece uma pessoa realista parecida com a personagem (não a sua cara).",
+  "Ver uso y límites en AI Studio": "Ver uso e limites no AI Studio",
+  "Tus claves y su facturación en AI Studio": "As tuas chaves e faturação no AI Studio",
+  "Cómo activar la facturación (Google)": "Como ativar a faturação (Google)",
+  "Tu plan y créditos en ElevenLabs": "O teu plano e créditos na ElevenLabs"
  },
  "nombres": {
   "La médica": "A médica",

@@ -77,7 +77,7 @@
       const m = er.message || `Error ${r.status}`;
       if (/API_KEY_INVALID|API key not valid/i.test(m) || r.status === 401) throw new Error('La clave no es válida.');
       if (r.status === 403) throw new Error('La clave no tiene permiso para este modelo.');
-      if (r.status === 429) throw new Error('Google dice que hay demasiadas peticiones o que falta activar la facturación. Inténtalo en un rato o revisa tu proyecto en AI Studio.');
+      if (r.status === 429) throw new Error((/billing|free.?tier|paid|limit: 0|quota/i.test(m) ? 'Google dice que tu proyecto no tiene cuota para este modelo: casi siempre es que falta activar la facturación.' : 'Google dice que hay demasiadas peticiones o que falta activar la facturación. Inténtalo en un rato o revisa tu proyecto en AI Studio.') + ' (Google: ' + m.slice(0, 180) + ')');
       if (/billing|paid tier|free tier/i.test(m)) throw new Error('Este modelo solo funciona con la facturación activada (nivel de pago) en Google AI Studio.');
       throw new Error(m);
     }
@@ -273,6 +273,21 @@
     return [...caras, ...sitios];
   }
 
+  // Mensaje de error con los enlaces para arreglarlo.
+  const LINKS = {
+    fact: ['https://aistudio.google.com/usage', 'Ver uso y límites en AI Studio'],
+    claves: ['https://aistudio.google.com/apikey', 'Tus claves y su facturación en AI Studio'],
+    ayuda: ['https://ai.google.dev/gemini-api/docs/billing', 'Cómo activar la facturación (Google)'],
+    eleven: ['https://elevenlabs.io/app/subscription', 'Tu plan y créditos en ElevenLabs'],
+  };
+  function errHTML(m) {
+    const t = String(m || ''); const ls = [];
+    if (/facturaci|demasiadas peticiones|cuota|nivel de pago/i.test(t)) ls.push(LINKS.claves, LINKS.fact, LINKS.ayuda);
+    else if (/clave no es válida|no tiene permiso/i.test(t)) ls.push(prov() === 'eleven' ? LINKS.eleven : LINKS.claves);
+    else if (/créditos|plan no permite/i.test(t)) ls.push(LINKS.eleven);
+    return esc(t) + (ls.length ? `<span class="err-enlaces">${ls.map(([u, x]) => `<a href="${u}" target="_blank" rel="noopener">${ICO.h('external-link', 16)}${x}</a>`).join('')}</span>` : '');
+  }
+
   // ---------- Vistas ----------
   function vistaConexion() {
     const c = cfg(), pv = c.prov;
@@ -313,7 +328,7 @@
       h += `<div class="fila"><input id="el-key" type="password" autocomplete="off" spellcheck="false" placeholder="${pv === 'google' ? 'AIza…' : 'sk_…'}" style="flex:1;min-width:220px"><button class="btn pri" onclick="VIDEO.conectar()">${ICO.h('check', 20)}Conectar</button></div>${error ? `<p class="aviso-err">${esc(error)}</p>` : ''}</div>`;
       return h;
     }
-    const estado = !cuenta ? (error ? `<p class="aviso-err">${esc(error)}</p>` : '<p class="sub">Comprobando…</p>')
+    const estado = !cuenta ? (error ? `<p class="aviso-err">${errHTML(error)}</p>` : '<p class="sub">Comprobando…</p>')
       : cuenta.google ? `<p>Clave válida · modelo <b>${esc(cuenta.nombre)}</b> disponible. Si la facturación no está activada, Google lo dirá al hacer el primer vídeo.</p>`
       : `<p>Plan: <b>${esc(cuenta.tier)}</b> (${esc(cuenta.status)}) · créditos usados este periodo: <b>${(cuenta.character_count || 0).toLocaleString('es')}</b> de ${(cuenta.character_limit || 0).toLocaleString('es')}</p>${/free|starter|creator/i.test(cuenta.tier) ? `<p class="aviso-err">Con el plan ${esc(cuenta.tier)} ElevenLabs no permite generar vídeo por API (hace falta Pro o superior).</p>` : ''}`;
     h += `<div class="grupo"><h3>Cuenta conectada</h3>${estado}
@@ -362,7 +377,7 @@
     s += `<h2>2 · Pasos</h2><div class="pasos-video">${h.pasos.map((p, i) => {
       const v = clips[clave(h, i)] || {};
       const est = { completed: ['ok', 'Vídeo listo'], pending: ['esp', 'En cola…'], generating: ['esp', 'Haciéndose…'], enviando: ['esp', 'Enviando…'], realista: ['esp', 'Haciendo la imagen realista…'], failed: ['mal', 'Falló'] }[v.estado] || ['', 'Sin vídeo'];
-      return `<label class="pv"><input type="checkbox" class="pv-sel" data-i="${i}" ${v.estado === 'completed' || est[0] === 'esp' ? '' : 'checked'}><div class="mini">${ESC.svg(p.e, ctx)}</div><div><b>${i + 1}. ${esc(ESC.E[p.e].t)}</b><span class="est ${est[0]}">${est[1]}</span>${v.err ? `<small class="aviso-err">${esc(v.err)}</small>` : ''}</div></label>`;
+      return `<label class="pv"><input type="checkbox" class="pv-sel" data-i="${i}" ${v.estado === 'completed' || est[0] === 'esp' ? '' : 'checked'}><div class="mini">${ESC.svg(p.e, ctx)}</div><div><b>${i + 1}. ${esc(ESC.E[p.e].t)}</b><span class="est ${est[0]}">${est[1]}</span>${v.err ? `<small class="aviso-err">${errHTML(v.err)}</small>` : ''}</div></label>`;
     }).join('')}</div>`;
     s += `<div class="fila" style="margin-top:14px"><button class="btn pri" onclick="VIDEO.preparar('${h.id}')">${ICO.h('clapperboard', 20)}Hacer el vídeo de los pasos marcados</button></div><div id="pv-conf"></div>`;
     return s;
@@ -399,6 +414,7 @@
   C().V.video = vistaHistoria;
   window.VIDEO = {
     cargar, enEscena, tieneVideo, conectado, probar, preparar, lanzar, png: escenaPNG,
+    errHTML,
     estadoHistoria: (h) => { const e = h.pasos.map((p, i) => (clips[clave(h, i)] || {}).estado); return { listos: e.filter((x) => x === 'completed').length, haciendo: e.filter((x) => x && x !== 'completed' && x !== 'failed').length }; },
     async conectar() {
       const k = (document.getElementById('el-key').value || '').trim(); if (!k) return;

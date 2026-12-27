@@ -1606,7 +1606,11 @@
   "Espalda": "Rücken",
   "Darle la vuelta": "Umdrehen",
   "Haciendo la imagen realista…": "Realistisches Bild wird erstellt…",
-  "Sin foto: en el vídeo sale una persona realista parecida al personaje (no su cara).": "Kein Foto: Im Video erscheint eine realistische Person, die der Figur ähnelt (nicht ihr Gesicht)."
+  "Sin foto: en el vídeo sale una persona realista parecida al personaje (no su cara).": "Kein Foto: Im Video erscheint eine realistische Person, die der Figur ähnelt (nicht ihr Gesicht).",
+  "Ver uso y límites en AI Studio": "Nutzung und Limits in AI Studio",
+  "Tus claves y su facturación en AI Studio": "Deine Schlüssel und Abrechnung in AI Studio",
+  "Cómo activar la facturación (Google)": "Abrechnung aktivieren (Google)",
+  "Tu plan y créditos en ElevenLabs": "Dein Tarif und Guthaben bei ElevenLabs"
  },
  "nombres": {
   "La médica": "Die Ärztin",

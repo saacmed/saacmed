@@ -1606,7 +1606,11 @@
   "Espalda": "Dos",
   "Darle la vuelta": "Retourner",
   "Haciendo la imagen realista…": "Création de l’image réaliste…",
-  "Sin foto: en el vídeo sale una persona realista parecida al personaje (no su cara).": "Sans photo : la vidéo montre une personne réaliste ressemblant au personnage (pas son visage)."
+  "Sin foto: en el vídeo sale una persona realista parecida al personaje (no su cara).": "Sans photo : la vidéo montre une personne réaliste ressemblant au personnage (pas son visage).",
+  "Ver uso y límites en AI Studio": "Voir l’utilisation et les limites dans AI Studio",
+  "Tus claves y su facturación en AI Studio": "Vos clés et leur facturation dans AI Studio",
+  "Cómo activar la facturación (Google)": "Comment activer la facturation (Google)",
+  "Tu plan y créditos en ElevenLabs": "Votre forfait et crédits ElevenLabs"
  },
  "nombres": {
   "La médica": "La médecin",

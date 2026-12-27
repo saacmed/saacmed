@@ -1606,7 +1606,11 @@
   "Espalda": "Back",
   "Darle la vuelta": "Turn around",
   "Haciendo la imagen realista…": "Making the realistic image…",
-  "Sin foto: en el vídeo sale una persona realista parecida al personaje (no su cara).": "No photo: the video shows a realistic person resembling the character (not their face)."
+  "Sin foto: en el vídeo sale una persona realista parecida al personaje (no su cara).": "No photo: the video shows a realistic person resembling the character (not their face).",
+  "Ver uso y límites en AI Studio": "See usage and limits in AI Studio",
+  "Tus claves y su facturación en AI Studio": "Your keys and billing in AI Studio",
+  "Cómo activar la facturación (Google)": "How to enable billing (Google)",
+  "Tu plan y créditos en ElevenLabs": "Your plan and credits in ElevenLabs"
  },
  "nombres": {
   "La médica": "The doctor",
