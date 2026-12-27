@@ -759,6 +759,32 @@
       s = s.slice(0, iCuerpo) + `<g transform="translate(0,${n(-L)})">` + s.slice(iCuerpo) + '</g>' +
         [-1, 1].map((k) => { const x = k * tw * 1.4; return `<path d="M ${n(k * tw * 1.02)} ${n(-L + 1)} L ${n(x)} ${n(-Rc * 2.1)} L ${n(x)} ${n(-Rc)}" stroke="${met}" stroke-width="3.5" fill="none" stroke-linejoin="round"/><ellipse cx="${n(x)}" cy="${n(-Rc)}" rx="${n(Rc * 0.45)}" ry="${n(Rc)}" fill="${neu}"/><ellipse cx="${n(x)}" cy="${n(-Rc)}" rx="${n(Rc * 0.18)}" ry="${n(Rc * 0.38)}" fill="${metO}"/>`; }).join('');
     }
+    // perro de asistencia: sentado al lado, de frente, con chaleco y correa hasta la mano de ese lado
+    if (ayudas && acc.perro) {
+      const lado = acc.respirador && !acc.gotero ? 1 : -1;
+      let x = silla ? lado * (silla.xw + silla.rx + 34) : lado * (tw + aw + 34);
+      if (acc.respirador && lado < 0) x -= tw * 1.0 + 10;
+      if (acc.gotero && lado > 0) x += tw * 0.8;
+      const pe = '#d9a05b', peO = '#b37a3a', peC = '#f0cf9a', ch = '#2d6fb5', cuello = ca;
+      let d = `<path d="M ${n(14 * -lado)} -8 Q ${n(34 * -lado)} -4 ${n(36 * -lado)} -22" stroke="${peO}" stroke-width="7" fill="none" stroke-linecap="round"/>` +
+        [-1, 1].map((k) => `<ellipse cx="${n(k * 17)}" cy="-15" rx="14" ry="15" fill="${pe}"/><ellipse cx="${n(k * 21)}" cy="-3" rx="9" ry="4" fill="${peO}"/>`).join('') +
+        `<ellipse cx="0" cy="-40" rx="20" ry="31" fill="${pe}"/>` +
+        `<path d="M -19 -58 Q 0 -64 19 -58 L 18 -30 Q 0 -25 -18 -30 Z" fill="${ch}"/><ellipse cx="0" cy="-44.5" rx="4.2" ry="3.4" fill="#fff"/>` + [-4.6, -1.6, 1.6, 4.6].map((dx, i) => `<circle cx="${dx}" cy="${i % 3 ? -51.5 : -49.5}" r="1.7" fill="#fff"/>`).join('') + `` +
+        [-1, 1].map((k) => `<rect x="${n(k * 9 - 5)}" y="-30" width="10" height="28" rx="5" fill="${pe}"/><ellipse cx="${n(k * 9)}" cy="-3" rx="7.5" ry="4.5" fill="${peC}"/>`).join('') +
+        `<path d="M -15 -63 Q 0 -57 15 -63" stroke="${cuello}" stroke-width="4.5" fill="none" stroke-linecap="round"/>` +
+        [-1, 1].map((k) => `<ellipse cx="${n(k * 15.5)}" cy="-73" rx="6.5" ry="15" fill="${peO}" transform="rotate(${k * 10} ${n(k * 15.5)} -73)"/>`).join('') +
+        `<circle cx="0" cy="-80" r="16.5" fill="${pe}"/><ellipse cx="0" cy="-70" rx="10" ry="8" fill="${peC}"/>` +
+        `<ellipse cx="0" cy="-74.5" rx="4.2" ry="3.2" fill="#2b2b2b"/><path d="M 0 -71.5 L 0 -68 M -4 -66.5 Q 0 -64 4 -66.5" stroke="#2b2b2b" stroke-width="1.3" fill="none" stroke-linecap="round"/>` +
+        [-1, 1].map((k) => `<circle cx="${n(k * 7)}" cy="-84" r="2.6" fill="#2b2b2b"/><circle cx="${n(k * 7 + 0.8)}" cy="-84.8" r="0.8" fill="#fff"/>`).join('');
+      s += `<g transform="translate(${n(x)},0) scale(1.15)">${d}</g>`;
+      // correa: del collar a la mano de ese lado (si hay brazo)
+      if (!faltaB(lado)) {
+        const hx = silla ? lado * (silla.xw - silla.rx * 0.3) : (lado > 0 ? tw + aw / 2 - 3 : -tw - aw / 2 + 3);
+        const hy = silla ? -silla.Rw * 0.95 : shY + 3 + armL;
+        const cx = x - lado * 7, cy = -69;
+        s += `<path d="M ${n(cx)} ${n(cy)} Q ${n((cx + hx) / 2)} ${n(Math.max(cy, hy) + 14)} ${n(hx)} ${n(hy)}" stroke="${osc(ch, 0.8)}" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="${n(hx)}" cy="${n(hy)}" r="${n(aw * 0.62)}" fill="${piel}"/>`;
+      }
+    }
     return s;
   }
 
@@ -852,11 +878,13 @@
     let k = Math.min(1.25, (alto - 20) / h);
     // que quepan a lo ancho la silla de ruedas, la bombona y el gotero
     const a = c.acc || {};
-    if (a.silla || a.respirador || a.gotero) {
+    if (a.silla || a.respirador || a.gotero || a.perro) {
       const g = geometria(c, o), en = a.silla && g.pose === 'sentado', Rw = Math.max(g.leg * 1.0, g.torso * 0.66), xw = g.tw + g.aw + Rw * 0.14;
       const lado = en ? xw + Rw * 0.4 : g.tw * 1.3;
       const izq = a.respirador ? (en ? lado + g.tw * 1.1 : g.tw * 2.0) : lado, der = a.gotero ? (en ? lado + g.tw * 0.55 : g.tw * 2.1) : lado;
-      k = Math.min(k, (ancho / 2 - 6) / Math.max(izq, der));
+      let iz = izq, de = der;
+      if (a.perro) { const base = (en ? xw + Rw * 0.4 : g.tw + g.aw) + 34 + 40; if (a.respirador && !a.gotero) de = Math.max(de, base + (a.gotero ? g.tw * 0.8 : 0)); else iz = Math.max(iz, base + (a.respirador ? g.tw + 10 : 0)); }
+      k = Math.min(k, (ancho / 2 - 6) / Math.max(iz, de));
     }
     return `<svg viewBox="0 0 ${ancho} ${alto}" xmlns="http://www.w3.org/2000/svg"><ellipse cx="${ancho / 2}" cy="${alto - 12}" rx="${ancho * 0.28}" ry="8" fill="rgba(0,0,0,0.08)"/><g transform="translate(${ancho / 2},${alto - 12}) scale(${n(k)})">${dibujar(c, o)}</g></svg>`;
   }
@@ -877,7 +905,7 @@
     inferior: [['largo', 'Pantalón largo'], ['corto', 'Pantalón corto'], ['chandal', 'Chándal'], ['falda', 'Falda']],
     colores: ['#e94f37', '#f2994a', '#f2c94c', '#6fcf97', '#27ae60', '#2d9cdb', '#3a7bd5', '#2f3e5c', '#9b51e0', '#e36fa8', '#ffffff', '#bdbdbd', '#4f4f4f', '#1d1d1d', '#8d6e4f', '#a7d8f0'],
     estampado: ['', '⭐', '🦖', '🚗', '🐶', '⚽', '🌈', '🚀', '❤️', '🦄', '🐾', '🎵'],
-    acc: [['gafas', 'Gafas'], ['gorra', 'Gorra'], ['cascos', 'Cascos antirruido'], ['mochila', 'Mochila'], ['peluche', 'Peluche'], ['lazo', 'Lazo'], ['pendientes', 'Pendientes'], ['pulsera', 'Pulsera'], ['pecas', 'Pecas'], ['mascarilla', 'Mascarilla'], ['gafasSol', 'Gafas de sol'], ['audifono', 'Audífono'], ['diadema', 'Diadema'], ['gorro', 'Gorro de lana'], ['silla', 'Silla de ruedas'], ['andador', 'Andador'], ['muletas', 'Muletas'], ['baston', 'Bastón'], ['protesisPierna', 'Prótesis de pierna'], ['protesisBrazo', 'Prótesis de brazo'], ['respirador', 'Respirador (oxígeno)'], ['tablet', 'Tablet'], ['telefono', 'Teléfono'], ['karaoke', 'Karaoke de juguete'], ['ostomia', 'Bolsa de ostomía'], ['portacath', 'Reservorio (portacath)'], ['gotero', 'Gotero']],
+    acc: [['gafas', 'Gafas'], ['gorra', 'Gorra'], ['cascos', 'Cascos antirruido'], ['mochila', 'Mochila'], ['peluche', 'Peluche'], ['lazo', 'Lazo'], ['pendientes', 'Pendientes'], ['pulsera', 'Pulsera'], ['pecas', 'Pecas'], ['mascarilla', 'Mascarilla'], ['gafasSol', 'Gafas de sol'], ['audifono', 'Audífono'], ['diadema', 'Diadema'], ['gorro', 'Gorro de lana'], ['silla', 'Silla de ruedas'], ['andador', 'Andador'], ['muletas', 'Muletas'], ['baston', 'Bastón'], ['protesisPierna', 'Prótesis de pierna'], ['protesisBrazo', 'Prótesis de brazo'], ['respirador', 'Respirador (oxígeno)'], ['tablet', 'Tablet'], ['telefono', 'Teléfono'], ['karaoke', 'Karaoke de juguete'], ['ostomia', 'Bolsa de ostomía'], ['portacath', 'Reservorio (portacath)'], ['gotero', 'Gotero'], ['perro', 'Perro de asistencia']],
   };
 
   function azar(base = {}) {
