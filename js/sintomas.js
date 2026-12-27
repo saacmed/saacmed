@@ -351,7 +351,7 @@
     const pm = picto();
     let h = `<div class="sint-top"><div><h1>¿Qué te pasa, ${esc(c.nombre)}?</h1>
       <p class="sub">Toca lo que te pasa. Puedes tocar varias cosas, una detrás de otra.</p></div>
-      <div class="sint-acc"><div class="segm" role="group" aria-label="Cómo se ven las tarjetas"><button class="${pm ? '' : 'sel'}" onclick="SINT.picto(false)">${ICO.h('user-round', 20)}Dibujos</button><button class="${pm ? 'sel' : ''}" onclick="SINT.picto(true)">${ICO.h('sticker', 20)}Pictogramas</button></div>
+      <div class="sint-acc"><div class="segm" role="group" aria-label="Cómo se ven las tarjetas"><button class="${pm ? '' : 'sel'}" onclick="SINT.picto(false)">${ICO.h('user-round', 20)}Animaciones</button><button class="${pm ? 'sel' : ''}" onclick="SINT.picto(true)">${ICO.h('sticker', 20)}Pictogramas</button></div>
       ${S.lista.length ? `<button class="btn pri" onclick="SINT.resumen()">${ICO.h('stethoscope', 22)}Enseñar al médico <span class="cuenta">${S.lista.length}</span></button>` : ''}</div></div>`;
     if (S.lista.length) {
       h += `<div class="grupo sint-resumen"><h3>Lo que ha dicho ${esc(c.nombre)}</h3>${S.lista.map((x, i) => `<div class="sint-linea"><span class="ico">${pm ? pic(x.id, 'mini') : ICO.t(CAT[x.id].i, 26)}</span><span>${esc(frase(c, x))}</span><button class="btn peq ico-btn" aria-label="Quitar" onclick="SINT.quitar(${i})">${ICO.h('x', 20)}</button></div>`).join('')}</div>`;
@@ -576,6 +576,7 @@
     o.className = 'abierto ' + cls;
     o.innerHTML = html;
   }
+  function reiniciar() { S.lista = []; S.actual = null; S.paso = 0; S.hecho = null; S.infId = null; S.vivo = false; S.grande = false; }
   function cerrarCapa() { const o = document.getElementById('capa-sint'); if (o) { o.className = ''; o.innerHTML = ''; } }
 
   function htmlInforme(inf, vivo, id) {
@@ -703,6 +704,7 @@
       st.informes = st.informes.slice(0, 100);
       try { C().guardar(); } catch (e) { console.warn('SAAC Med: no se pudo guardar el informe', e); }
       capa(htmlInforme(SINT._inf, true), 'claro');
+      S.vivo = true; // al cerrarlo, «¿Qué me pasa?» vuelve a empezar de cero (el informe ya está en la biblioteca)
     },
     verInforme(id) {
       const r = (C().st.informes || []).find((y) => y.id === id); if (!r) return;
@@ -756,10 +758,10 @@
       st.diario = st.diario || [];
       st.diario.unshift({ t: new Date().toISOString(), items: JSON.parse(JSON.stringify(S.lista)) });
       st.diario = st.diario.slice(0, 200);
-      C().guardar(); cerrarCapa(); rp();
+      C().guardar(); reiniciar(); cerrarCapa(); rp();
     },
-    nuevo() { S.lista = []; S.hecho = null; S.infId = null; cerrarCapa(); rp(); },
-    cerrarCapa,
+    nuevo() { reiniciar(); cerrarCapa(); rp(); },
+    cerrarCapa() { const v = S.vivo; cerrarCapa(); if (v) { reiniciar(); rp(); } },
   };
 
   window.ANT_VISTAS = Object.assign(window.ANT_VISTAS || {}, { sintomas: vista });

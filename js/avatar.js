@@ -319,7 +319,9 @@
     const piel = PIEL[c.piel] || PIEL[2];
     const hp = c.colorPelo || '#3b2414';
     const acc = c.acc || {};
-    const boca = o.boca || c.expresion || 'sonrisa';
+    let boca = o.boca || c.expresion || 'sonrisa';
+    // protagonista en las escenas: boca abierta → risa abierta; el resto de caras serias o de molestia → sonrisa
+    if (c.positivo) boca = boca === 'abierta' ? 'feliz' : ['sonrisa', 'feliz', 'contento', 'dormido'].includes(boca) ? boca : 'sonrisa';
     if (o.espalda) { const pd = o.dibujoSimple ? null : (cabezaSAAC(c, r, piel, hp, acc, boca, true) ?? cabezaProDetras(c, r, piel, hp, acc)); return pd !== null ? pd : cabezaDetras(c, r, piel, hp, acc); }
     if (c.foto && !o.sinFoto) {
       // Cara con foto real: círculo recortado con borde blanco (la expresión no cambia).

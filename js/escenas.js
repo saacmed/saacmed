@@ -84,6 +84,22 @@
   const gotitas = () => [0, 1, 2].map((i) => `<circle cx="${i * 7 - 7}" cy="0" r="3" fill="#4fc3f7" opacity="0"><animate attributeName="cy" values="0;22" dur="0.9s" begin="${i * 0.3}s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0" dur="0.9s" begin="${i * 0.3}s" repeatCount="indefinite"/></circle>`).join('');
   const tubo = (a, b, col = '#37474f', w = 5) => `<path d="M ${a[0]} ${a[1]} Q ${(a[0] + b[0]) / 2} ${Math.max(a[1], b[1]) + 40} ${b[0]} ${b[1]}" stroke="${col}" stroke-width="${w}" fill="none" stroke-linecap="round"/>`;
 
+  // Linterna de exploración en la mano (m) apuntando a un punto (o): cuerpo, punta encendida, haz que se abre hasta o y brillo.
+  let nLuz = 0;
+  function linterna(m, o, op = {}) {
+    const dx = o[0] - m[0], dy = o[1] - m[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, px = -uy, py = ux;
+    const ang = Math.atan2(dy, dx) * 180 / Math.PI, larg = op.largo || 34, sep = op.sep || 0;
+    const bx = m[0] + px * sep, by = m[1] + py * sep; // base (en la mano)
+    const tx = bx + ux * larg, ty = by + uy * larg; // punta encendida
+    const ex = o[0], ey = o[1], a0 = 4, a1 = op.ancho || 13;
+    const id = 'luz' + (++nLuz);
+    const haz = `<defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${tx.toFixed(1)}" y1="${ty.toFixed(1)}" x2="${ex}" y2="${ey}"><stop offset="0" stop-color="#fff8c4" stop-opacity="0.85"/><stop offset="1" stop-color="#fff59d" stop-opacity="0.25"/></linearGradient></defs>` +
+      `<path d="M ${(tx + px * a0).toFixed(1)} ${(ty + py * a0).toFixed(1)} L ${(ex + px * a1).toFixed(1)} ${(ey + py * a1).toFixed(1)} Q ${(ex + ux * 6).toFixed(1)} ${(ey + uy * 6).toFixed(1)} ${(ex - px * a1).toFixed(1)} ${(ey - py * a1).toFixed(1)} L ${(tx - px * a0).toFixed(1)} ${(ty - py * a0).toFixed(1)} Z" fill="url(#${id})"><animate attributeName="opacity" values="0.55;1;0.55" dur="1.6s" repeatCount="indefinite"/></path>` +
+      `<ellipse cx="${ex}" cy="${ey}" rx="${a1 * 0.8}" ry="${a1 * 0.55}" fill="#fffde7" opacity="0.5"><animate attributeName="opacity" values="0.25;0.6;0.25" dur="1.6s" repeatCount="indefinite"/></ellipse>`;
+    const cuerpo = `<g transform="translate(${bx.toFixed(1)},${by.toFixed(1)}) rotate(${ang.toFixed(1)})"><rect x="-6" y="-5" width="${larg + 2}" height="10" rx="4" fill="#455a64"/><rect x="${larg - 6}" y="-6" width="8" height="12" rx="2" fill="#90a4ae"/><circle cx="${larg + 2}" cy="0" r="4" fill="#fff59d"/><rect x="2" y="-5" width="6" height="10" fill="#37474f"/></g>`;
+    return { haz, cuerpo };
+  }
+
   const E = {
     casa_salir: {
       foto: () => 'casa', conFoto: (c) => familia(c, 560, 1.15, {}, { brazo: 'saluda' }),
@@ -174,9 +190,8 @@
       txt: (c) => `${quien(c)} abre la boca y dice «aaaa». ${nom(c.med, 'El médico')} mira con una luz.`,
       d: (c) => exploracion(c, {
         objetivo: 'boca', boca: 'abierta', agarre: [34, 8],
-        instrumento: (o, m) => `<line x1="${m[0]}" y1="${m[1]}" x2="${o[0] + 4}" y2="${o[1] + 2}" stroke="#e2c48f" stroke-width="7" stroke-linecap="round"/>` +
-          `<g transform="translate(${m[0] + 6},${m[1] - 30})"><rect x="-5" y="-16" width="10" height="26" rx="3" fill="#455a64"/><circle cy="-16" r="5" fill="#fff59d"/></g>`,
-        encima: (o) => `<path d="M ${o[0] + 60} ${o[1] - 46} L ${o[0] + 6} ${o[1] - 6} L ${o[0] + 4} ${o[1] + 10} Z" fill="#fff59d" opacity="0.5"><animate attributeName="opacity" values="0.15;0.6;0.15" dur="1.2s" repeatCount="indefinite"/></path>` +
+        instrumento: (o, m) => linterna(m, [o[0] + 4, o[1] + 2]).cuerpo,
+        encima: (o, m) => linterna(m, [o[0] + 4, o[1] + 2]).haz +
           ['a', 'a', 'a', 'a'].map((l, i) => `<text x="${430 + i * 34}" y="${120 - i * 10}" font-size="${30 + i * 6}" font-weight="900" fill="#e94f37" font-family="system-ui" opacity="0">${l}${opac(i === 0 ? '1;1;0' : '0;1;0', i === 0 ? '0;0.8;1' : `0;${0.15 * i};0.95`, 3)}</text>`).join(''),
       }),
     },
@@ -416,8 +431,8 @@
       d: (c) => exploracion(c, {
         objetivo: 'boca', boca: 'abierta', agarre: [40, 4],
         instrumento: (o, m) => `<g>${mueve('20 0;0 0;0 0;20 0', '0;0.2;0.8;1', 4)}<line x1="${m[0]}" y1="${m[1]}" x2="${o[0] + 2}" y2="${o[1] + 4}" stroke="#e2c48f" stroke-width="9" stroke-linecap="round"/></g>` +
-          `<g transform="translate(${m[0] + 4},${m[1] - 46})"><rect x="-7" y="-20" width="14" height="34" rx="4" fill="#455a64"/><circle cy="-20" r="7" fill="#fff59d"/></g>`,
-        encima: (o, m) => `<path d="M ${m[0] + 4} ${m[1] - 66} L ${o[0] + 4} ${o[1] - 8} L ${o[0] + 2} ${o[1] + 10} Z" fill="#fff59d" opacity="0.5"><animate attributeName="opacity" values="0.15;0.6;0.15" dur="1.2s" repeatCount="indefinite"/></path>` +
+          linterna(m, [o[0] + 2, o[1] - 1], { sep: 16, largo: 26 }).cuerpo,
+        encima: (o, m) => linterna(m, [o[0] + 2, o[1] - 1], { sep: 16, largo: 26 }).haz +
           rotulo(460, 100, 'un momentito…', '#e94f37', '1;0;0', '0;0.8;1', 4, 32) + rotulo(480, 100, '¡ya está!', '#27ae60', '0;1;1', '0;0.8;1', 4, 34),
       }),
     },
@@ -819,6 +834,9 @@
   function svg(id, ctx, extra = '') {
     const e = E[id];
     if (!e) return '';
+    // En las historias el protagonista siempre sale contento, también en las exploraciones y los pinchazos:
+    // no se asocia la consulta a una cara de miedo o de molestia (criterio de Santi, 27-12-2026).
+    if (ctx && ctx.prota && !ctx.prota.positivo) ctx = Object.assign({}, ctx, { prota: Object.assign({}, ctx.prota, { positivo: true }) });
     const clave = e.foto && e.foto(ctx);
     const src = clave && window.FOTOS && FOTOS.get(clave);
     const dentro = src ? fondoFoto(src) + e.conFoto(ctx) : e.d(ctx);
