@@ -1604,7 +1604,9 @@
   "Solo se usa al hacer el vídeo con IA.": "Only used when making the AI video.",
   "Delante": "Front",
   "Espalda": "Back",
-  "Darle la vuelta": "Turn around"
+  "Darle la vuelta": "Turn around",
+  "Haciendo la imagen realista…": "Making the realistic image…",
+  "Sin foto: en el vídeo sale una persona realista parecida al personaje (no su cara).": "No photo: the video shows a realistic person resembling the character (not their face)."
  },
  "nombres": {
   "La médica": "The doctor",

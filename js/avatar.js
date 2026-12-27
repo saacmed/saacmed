@@ -2,7 +2,7 @@
 // SAAC Med · motor de personajes (SVG). Cada personaje se dibuja con el origen en el suelo, entre los pies.
 (function () {
   // Foto de la cara: la del avatar; al preparar un vídeo con IA, la foto propia para el vídeo si la hay (no cambia el avatar).
-  const fotoDe = (c, o) => (o && o.sinFoto) ? null : ((window.AV_MODO_VIDEO && c.fotoVideo) || c.foto || null);
+  const fotoDe = (c, o) => ((o && o.sinFoto) || window.AV_SIN_FOTO) ? null : ((window.AV_MODO_VIDEO && c.fotoVideo) || c.foto || null);
   const PIEL = ['#FFE3CD', '#F8CFAF', '#EBB68A', '#D9A069', '#C48550', '#9D673B', '#7E4C2B', '#5F351D']; // tonos de la lámina de caras de Santi (27-12-2026)
   const MED = {
     pequeno: { H: 150, r: 34, tw: 22 },

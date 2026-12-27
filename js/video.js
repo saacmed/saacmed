@@ -52,7 +52,7 @@
       });
     } catch (e) { console.warn('SAAC Med vídeo:', e); }
     // Un vídeo de Google que se estaba haciendo cuando se cerró la app ya no llega.
-    for (const [k, v] of Object.entries(clips)) if (v.prov === 'google' && v.estado !== 'completed' && v.estado !== 'failed') guardarClip(k, { ...v, estado: 'failed', err: 'Se cerró la app mientras se hacía. Vuelve a intentarlo (mira en AI Studio si se cobró).' });
+    for (const [k, v] of Object.entries(clips)) if ((v.prov === 'google' || ['realista', 'enviando'].includes(v.estado)) && v.estado !== 'completed' && v.estado !== 'failed') guardarClip(k, { ...v, estado: 'failed', err: 'Se cerró la app mientras se hacía. Vuelve a intentarlo (mira en AI Studio si se cobró).' });
     vigilar();
   }
   const guardarClip = (k, v) => { clips[k] = v; if (db) db.transaction('clips', 'readwrite').objectStore('clips').put(v, k); };
@@ -93,11 +93,11 @@
   }
 
   // ---------- Imagen de partida: la escena del paso, a PNG 1280x720 ----------
-  function escenaPNG(h, i) {
+  function escenaPNG(h, i, sinFotos) {
     return new Promise((ok, mal) => {
       const ctx = C().contexto(h);
       // Imagen fija del comienzo del paso: cada elemento animado se queda en su primer valor.
-      let svgTxt; window.AV_MODO_VIDEO = true; try { svgTxt = ESC.svg(h.pasos[i].e, ctx); } finally { window.AV_MODO_VIDEO = false; }
+      let svgTxt; window.AV_MODO_VIDEO = true; window.AV_SIN_FOTO = !!sinFotos; try { svgTxt = ESC.svg(h.pasos[i].e, ctx); } finally { window.AV_MODO_VIDEO = false; window.AV_SIN_FOTO = false; }
       const doc = new DOMParser().parseFromString(svgTxt, 'image/svg+xml');
       doc.querySelectorAll('text').forEach((t) => t.remove());
       doc.querySelectorAll('animate').forEach((a) => { const v = (a.getAttribute('values') || '').split(';')[0]; if (v && a.parentNode) a.parentNode.setAttribute(a.getAttribute('attributeName'), v); a.remove(); });
@@ -120,7 +120,48 @@
     const p = h.pasos[i];
     return (p.txt || ESC.E[p.e].txt(C().contexto(h))).replace(/\s+/g, ' ').trim();
   }
-  const PROMPT = (t) => `Gentle, slow and calm animation of this illustrated scene, made to prepare a child with autism for a medical visit. Keep exactly the same characters, faces, clothes, style and setting as the image. What happens (in Spanish): «${t}». Small, soft and natural movements; friendly, relaxed expressions; steady camera; no sudden changes, no new people, no text on screen, nothing scary.`;
+  const PROMPT = (t) => `Photorealistic live-action video, like real camera footage: real people, real places, natural light. Never cartoon, illustration or animation style. Made to prepare a child with autism for a medical visit. Keep exactly the same people, faces, clothes and setting as the image. What happens (in Spanish): «${t}». Small, soft and natural movements; friendly, relaxed expressions; steady camera; no sudden changes, no new people, no text on screen, nothing scary.`;
+
+  // ---------- Paso previo: la escena dibujada → foto realista (Google, modelo de imagen) ----------
+  // Así el vídeo nunca sale en dibujos: quien tiene foto sale con su cara; quien no, como una persona realista parecida al personaje.
+  const GIMG = ['gemini-3.1-flash-image', 'gemini-nano-banana-2.1', 'gemini-nano-banana-3', 'gemini-2.5-flash-image', 'gemini-3-pro-image-preview']; // Nano Banana (ai.google.dev, dic-2026); se usa el primero disponible
+  const GIMG_PRECIO = 0.05; // $ aprox. por imagen (modelo «flash image»); orientativo
+  let gimg = null;
+  async function modeloImagen() {
+    if (gimg) return gimg;
+    for (const m of GIMG) { try { await gapi('/models/' + m); gimg = m; return m; } catch (e) { if (/no es válida/.test(e.message)) throw e; } }
+    throw new Error('Tu clave de Google no tiene acceso a ningún modelo de imagen (necesario para que el vídeo salga realista).');
+  }
+  const EDAD = { pequeno: 'a small child of about 3-5', nino: 'a child of about 6-11', adolescente: 'a teenager', adulto: 'an adult', mayor: 'an older adult' };
+  const PIELT = ['very fair', 'fair', 'light', 'light-medium', 'medium', 'tan', 'brown', 'dark brown'];
+  const PAPELT = { prota: 'the main child of the story', acomp: 'the person who goes with them', med: 'the doctor', enf: 'the nurse' };
+  function personasPaso(h) {
+    const ctx = C().contexto(h);
+    const ps = [ctx.prota, ...ctx.acomps, ctx.med, ctx.enf].filter(Boolean);
+    return ps.filter((p, n) => ps.findIndex((q) => q.id === p.id) === n);
+  }
+  function describe(p) {
+    const sexo = p.sexo === 'nina' ? (['adulto', 'mayor'].includes(p.edad) ? 'woman' : 'girl') : p.sexo === 'nino' ? (['adulto', 'mayor'].includes(p.edad) ? 'man' : 'boy') : 'person';
+    return `${PAPELT[p.papel] || 'a person'} (${EDAD[p.edad] || 'a person'}, ${sexo}, ${PIELT[p.piel] || 'light'} skin, same hair style and hair colour as in the drawing)`;
+  }
+  async function escenaRealista(h, i) {
+    const m = await modeloImagen();
+    const dibujo = (await escenaPNG(h, i, true)).split(',')[1];
+    const partes = [{ inline_data: { mime_type: 'image/jpeg', data: dibujo } }];
+    const lineas = []; let n = 1;
+    for (const p of personasPaso(h)) {
+      const f = p.fotoVideo || p.foto;
+      if (f) { n++; partes.push({ inline_data: { mime_type: 'image/jpeg', data: f.split(',')[1] } }); lineas.push(`- ${describe(p)}: use the REAL face from image ${n} (same identity, natural photo, not a cartoon).`); }
+      else lineas.push(`- ${describe(p)}: there is no photo; turn the drawn character into a believable real person who matches the drawing (age, skin tone, hair, clothes). No cartoon features.`);
+    }
+    partes.push({ text: `Image 1 is an illustration of one scene of a social story for a child with autism. Recreate EXACTLY this scene as a photorealistic photograph: real people, real place, natural light, realistic skin and fabrics, like a still from a calm documentary. Keep the same composition, framing, poses, actions, objects, clothes and colours. Only the people that appear in image 1; do not add anyone. People who may appear:\n${lineas.join('\n')}\nFriendly, relaxed expressions. No text, no captions, no drawing or cartoon style. What happens (in Spanish): «${textoPaso(h, i)}».` });
+    const r = await gapi(`/models/${m}:generateContent`, { method: 'POST', body: JSON.stringify({ contents: [{ role: 'user', parts: partes }], generationConfig: { responseModalities: ['TEXT', 'IMAGE'], imageConfig: { aspectRatio: '16:9' } } }) });
+    const img = (((r.candidates || [])[0] || {}).content || {}).parts?.find((x) => ((x.inlineData || x.inline_data) && /^image\//.test((x.inlineData || x.inline_data).mimeType || (x.inlineData || x.inline_data).mime_type || 'image/')));
+    const d = img && (img.inlineData || img.inline_data);
+    if (!d) throw new Error((r.promptFeedback && r.promptFeedback.blockReason) ? 'Google no ha querido hacer la imagen realista (filtro de contenido; en Europa no permite imágenes con menores).' : 'Google no ha devuelto la imagen realista.');
+    return { b64: d.data, mime: d.mimeType || d.mime_type || 'image/png' };
+  }
+
 
   // Google: una sola llamada que devuelve el vídeo hecho (tarda uno o dos minutos).
   async function generarGoogle(h, idxs) {
@@ -129,10 +170,12 @@
       const k = clave(h, i);
       guardarClip(k, { prov: 'google', estado: 'generating', dur, t: Date.now() }); C().repintar();
       try {
-        const b64 = (await escenaPNG(h, i)).split(',')[1];
+        guardarClip(k, { prov: 'google', estado: 'realista', dur, t: Date.now() }); C().repintar();
+        const real = await escenaRealista(h, i);
+        guardarClip(k, { prov: 'google', estado: 'generating', dur, t: Date.now() }); C().repintar();
         const cuerpo = {
           model: GMOD,
-          input: [{ type: 'image', data: b64, mime_type: 'image/jpeg' }, { type: 'text', text: PROMPT(textoPaso(h, i)) + ' Silent: no speech, no music.' }],
+          input: [{ type: 'image', data: real.b64, mime_type: real.mime }, { type: 'text', text: PROMPT(textoPaso(h, i)) + ' Silent: no speech, no music.' }],
           generation_config: { video_config: { task: 'image_to_video' } },
           response_format: { type: 'video', aspect_ratio: '16:9', resolution: res, duration: dur + 's' },
         };
@@ -158,9 +201,11 @@
       const k = clave(h, i);
       guardarClip(k, { estado: 'enviando', t: Date.now() }); C().repintar();
       try {
-        const b64 = (await escenaPNG(h, i)).split(',')[1];
-        const cuerpo = { model_id: mod[0], prompt: PROMPT(textoPaso(h, i)), duration_secs: dur, resolution: '720p', aspect_ratio: '16:9', generate_audio: false, start_frame: { type: 'inline_base64', content_base64: b64, mime_type: 'image/jpeg' } };
-        if (mod[0].startsWith('veo')) cuerpo.negative_prompt = 'text, captions, subtitles, blood, crying, screaming, scary, fast motion, distorted faces, extra people';
+        let b64, mime = 'image/jpeg';
+        if (clavePara('google')) { guardarClip(k, { estado: 'realista', t: Date.now() }); C().repintar(); const real = await escenaRealista(h, i); b64 = real.b64; mime = real.mime; }
+        else b64 = (await escenaPNG(h, i)).split(',')[1];
+        const cuerpo = { model_id: mod[0], prompt: PROMPT(textoPaso(h, i)), duration_secs: dur, resolution: '720p', aspect_ratio: '16:9', generate_audio: false, start_frame: { type: 'inline_base64', content_base64: b64, mime_type: mime } };
+        if (mod[0].startsWith('veo')) cuerpo.negative_prompt = 'cartoon, illustration, drawing, animation style, text, captions, subtitles, blood, crying, screaming, scary, fast motion, distorted faces, extra people';
         const r = await api('/v1/flows/video', { method: 'POST', body: JSON.stringify(cuerpo) });
         guardarClip(k, { prov: 'eleven', gen: r.id, estado: 'pending', modelo: mod[0], dur, t: Date.now() });
       } catch (e) { guardarClip(k, { estado: 'failed', err: e.message, t: Date.now() }); }
@@ -238,7 +283,8 @@
         <p>• Usa el modelo de vídeo de Google (Gemini Omni Flash) con una clave de Google AI Studio. No hay cuota mensual: se paga por segundo de vídeo, unos <b>0,07 $ por segundo</b> en 720p o 0,023 $ en 360p (un paso de 4 s: unos 0,28 $ o 0,09 $).</p>
         <p>• Hace falta tener <b>la facturación activada</b> en el proyecto de la clave: el vídeo no está en el nivel gratuito.</p>
         <p>• <b>Importante en Europa</b>: Google no permite animar imágenes con menores en la UE, Suiza y Reino Unido. Si en la escena sale un niño (aunque sea dibujado), puede rechazarla. Si pasa, prueba con ElevenLabs.</p>
-        <p>• Para hacer el vídeo, la imagen de cada paso (con las fotos y caras que hayáis puesto) se envía a Google. Nada más sale del dispositivo.</p></div></section>`;
+        <p>• <b>El vídeo sale siempre realista</b>, nunca en dibujos: primero cada paso se convierte en una foto realista (con su cara si hay foto; si no, una persona real parecida al personaje) y después se anima. La foto realista cuesta unos 0,05 $ por paso (orientativo).</p>
+        <p>• Para hacer el vídeo, la imagen de cada paso y las fotos de las caras que hayáis puesto se envían a Google. Nada más sale del dispositivo.</p></div></section>`;
       if (!conectado()) {
         h += `<div class="grupo"><h3>Tu clave de Google</h3><ol class="guia">
             <li>Entra en <a href="https://aistudio.google.com" target="_blank" rel="noopener">Google AI Studio</a> con tu cuenta de Google.</li>
@@ -251,6 +297,7 @@
       h += `<section class="q-bloque"><span class="q-ico">${ICO.h('circle-alert', 28)}</span><div><h2>Antes de conectar</h2>
         <p>• Hace falta un plan <b>Pro o superior</b> de ElevenLabs: los planes más baratos no permiten vídeo por API.</p>
         <p>• Cada clip gasta créditos. El coste depende del modelo y de los segundos; lo ves en tu cuenta de elevenlabs.io.</p>
+        <p>• Para que el vídeo salga realista (no en dibujos), conviene añadir también una clave de Google: con ella cada paso se convierte antes en una foto realista. Sin ella, se le pide al modelo que lo haga realista, pero puede quedar con aire de dibujo.</p>
         <p>• Para hacer el vídeo, la imagen de cada paso (con las fotos y caras que hayáis puesto) se envía a ElevenLabs y al proveedor del modelo (Google o ByteDance). Nada más sale del dispositivo.</p>
         <p>• Consejo: crea en ElevenLabs una clave solo para esto, con permiso de imagen y vídeo y, si tu cuenta lo permite, con un límite de créditos.</p></div></section>`;
       if (!conectado()) {
@@ -301,7 +348,7 @@
     const subir = (t) => `<label class="btn peq ${f.fv ? '' : 'pri'}">${ICO.h('camera', 18)}${t}<input type="file" accept="image/*" hidden onchange="FOTOS.subirCara('${f.id}', this, 'video')"></label>`;
     if (f.fv) return `${mini(p.fotoVideo)}<small class="listo">Foto solo para el vídeo · el avatar no cambia</small><div class="fila">${subir('Cambiar')}<button class="btn peq" onclick="FOTOS.quitarCara('${f.id}','video')">${ICO.h('x', 18)}Quitar</button></div>`;
     if (f.fa) return `${mini(p.foto)}<small class="listo">Usa la foto de su avatar</small><div class="fila">${subir('Usar otra solo para el vídeo')}</div>`;
-    return `<small>Sin foto: en el vídeo sale el dibujo.</small><div class="fila">${subir('Poner foto para el vídeo')}</div><small>No cambia su avatar.</small>`;
+    return `<small>Sin foto: en el vídeo sale una persona realista parecida al personaje (no su cara).</small><div class="fila">${subir('Poner foto para el vídeo')}</div><small>No cambia su avatar.</small>`;
   }
 
   function vistaHistoria(id) {
@@ -311,10 +358,10 @@
     let s = `<div class="fila" style="justify-content:space-between"><h1>Vídeo · ${esc(h.titulo)}</h1><div class="fila"><button class="btn" onclick="location.hash='#mis'">${ICO.h('arrow-left', 20)}Volver</button>${tieneVideo(h) ? `<button class="btn pri" onclick="ANT.ver('${h.id}')">${ICO.h('play', 20)}Ver con vídeo</button>` : ''}</div></div>`;
     if (!conectado()) return s + `<div class="vacio"><div><b>Falta conectar tu cuenta de vídeo (Google o ElevenLabs)</b><p class="sub">Cada familia usa su propia cuenta.</p><button class="btn pri" onclick="location.hash='#eleven'">Conectar</button></div></div>`;
     const fs = fotosHistoria(h), faltan = fs.filter((f) => !f.ok).length;
-    s += `<h2>1 · Fotos para que salga vuestro mundo</h2><p class="sub">${faltan ? `Faltan ${faltan}. Son opcionales: sin foto, el vídeo sale del dibujo.` : 'Están todas.'}</p><div class="rejilla fotos-nec">${fs.map((f) => `<div class="tarjeta foto-nec ${f.ok ? 'ok' : ''}"><span class="q-ico">${ICO.h(f.ok ? 'check' : f.tipo === 'cara' ? 'user-round' : 'camera', 24)}</span><b>${esc(f.t)}</b><small>${esc(f.d)}</small>${f.tipo === 'cara' ? caraVideo(f) : f.ok ? '<small class="listo">Puesta</small>' : `<label class="btn peq pri">${ICO.h('camera', 18)}Poner foto<input type="file" accept="image/*" hidden onchange="FOTOS.subirSitio('${f.k}', this)"></label>`}</div>`).join('')}</div>`;
+    s += `<h2>1 · Fotos para que salga vuestro mundo</h2><p class="sub">${faltan ? `Faltan ${faltan}. Son opcionales: el vídeo sale siempre realista; sin foto, se crea una persona o un sitio real parecido al dibujo.` : 'Están todas.'}</p><div class="rejilla fotos-nec">${fs.map((f) => `<div class="tarjeta foto-nec ${f.ok ? 'ok' : ''}"><span class="q-ico">${ICO.h(f.ok ? 'check' : f.tipo === 'cara' ? 'user-round' : 'camera', 24)}</span><b>${esc(f.t)}</b><small>${esc(f.d)}</small>${f.tipo === 'cara' ? caraVideo(f) : f.ok ? '<small class="listo">Puesta</small>' : `<label class="btn peq pri">${ICO.h('camera', 18)}Poner foto<input type="file" accept="image/*" hidden onchange="FOTOS.subirSitio('${f.k}', this)"></label>`}</div>`).join('')}</div>`;
     s += `<h2>2 · Pasos</h2><div class="pasos-video">${h.pasos.map((p, i) => {
       const v = clips[clave(h, i)] || {};
-      const est = { completed: ['ok', 'Vídeo listo'], pending: ['esp', 'En cola…'], generating: ['esp', 'Haciéndose…'], enviando: ['esp', 'Enviando…'], failed: ['mal', 'Falló'] }[v.estado] || ['', 'Sin vídeo'];
+      const est = { completed: ['ok', 'Vídeo listo'], pending: ['esp', 'En cola…'], generating: ['esp', 'Haciéndose…'], enviando: ['esp', 'Enviando…'], realista: ['esp', 'Haciendo la imagen realista…'], failed: ['mal', 'Falló'] }[v.estado] || ['', 'Sin vídeo'];
       return `<label class="pv"><input type="checkbox" class="pv-sel" data-i="${i}" ${v.estado === 'completed' || est[0] === 'esp' ? '' : 'checked'}><div class="mini">${ESC.svg(p.e, ctx)}</div><div><b>${i + 1}. ${esc(ESC.E[p.e].t)}</b><span class="est ${est[0]}">${est[1]}</span>${v.err ? `<small class="aviso-err">${esc(v.err)}</small>` : ''}</div></label>`;
     }).join('')}</div>`;
     s += `<div class="fila" style="margin-top:14px"><button class="btn pri" onclick="VIDEO.preparar('${h.id}')">${ICO.h('clapperboard', 20)}Hacer el vídeo de los pasos marcados</button></div><div id="pv-conf"></div>`;
@@ -332,8 +379,11 @@
     if (!idxs.length) { el.innerHTML = '<p class="aviso-err">Marca al menos un paso.</p>'; return; }
     const conFotos = fotosHistoria(h).some((f) => f.ok);
     const seg = idxs.length * dur;
-    const coste = g ? `Se cobra en <b>tu</b> cuenta de Google: ${seg} segundos de vídeo en ${res}, unos <b>${(seg * GPRECIO[res]).toLocaleString('es', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $</b>. Cada clip tarda uno o dos minutos; no cierres la app mientras se hace.`
-      : `Gasta créditos de <b>tu</b> cuenta de ElevenLabs (unos ${seg} segundos de vídeo). Si un clip falla, no se cobra.`;
+    const dol = (x) => x.toLocaleString('es', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const realista = `Antes de animar, cada paso se convierte en una <b>foto realista</b> (personas reales: con su cara si hay foto, o una persona parecida al personaje si no la hay).`;
+    const coste = g ? `${realista} Se cobra en <b>tu</b> cuenta de Google: ${idxs.length} imagen${idxs.length > 1 ? 'es' : ''} realista${idxs.length > 1 ? 's' : ''} (unos ${dol(idxs.length * GIMG_PRECIO)} $) y ${seg} segundos de vídeo en ${res} (unos ${dol(seg * GPRECIO[res])} $): en total, unos <b>${dol(idxs.length * GIMG_PRECIO + seg * GPRECIO[res])} $</b>. Cada clip tarda uno o dos minutos; no cierres la app mientras se hace.`
+      : clavePara('google') ? `${realista} La foto realista se hace con tu clave de Google (unos ${dol(idxs.length * GIMG_PRECIO)} $) y el vídeo gasta créditos de <b>tu</b> cuenta de ElevenLabs (unos ${seg} segundos). Si un clip falla, no se cobra el vídeo.`
+      : `Gasta créditos de <b>tu</b> cuenta de ElevenLabs (unos ${seg} segundos de vídeo). <b>Ojo:</b> sin clave de Google no se puede hacer antes la foto realista; se le pide al modelo que lo haga realista, pero puede quedar con aire de dibujo. Para asegurarlo, añade también una clave de Google.`;
     el.innerHTML = `<div class="confirmar"><h3>¿Hacemos ${idxs.length} clip${idxs.length > 1 ? 's' : ''} de ${dur} s con ${g ? 'Google (Gemini Omni Flash)' : esc(mod[1].split(' ·')[0])}?</h3>
       <p>${coste}</p>
       <label class="fila"><input type="checkbox" id="pv-ok"> Entiendo que la imagen de cada paso${conFotos ? ', con nuestras fotos y caras,' : ''} se envía a ${g ? 'Google' : 'ElevenLabs y al proveedor del modelo'} para hacer el vídeo.</label>

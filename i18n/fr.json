@@ -1604,7 +1604,9 @@
   "Solo se usa al hacer el vídeo con IA.": "Utilisée seulement pour la vidéo IA.",
   "Delante": "Devant",
   "Espalda": "Dos",
-  "Darle la vuelta": "Retourner"
+  "Darle la vuelta": "Retourner",
+  "Haciendo la imagen realista…": "Création de l’image réaliste…",
+  "Sin foto: en el vídeo sale una persona realista parecida al personaje (no su cara).": "Sans photo : la vidéo montre une personne réaliste ressemblant au personnage (pas son visage)."
  },
  "nombres": {
   "La médica": "La médecin",
