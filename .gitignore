@@ -1,0 +1,9 @@
+.DS_Store
+_pruebas/
+img/caras/_antiguo/
+caras.html
+caras-capas.html
+caras-reales.html
+servir.py
+img/caras/*.py
+img/marca/identidad-gemini.jpeg

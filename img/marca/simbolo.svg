@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <!-- SAAC Med · símbolo: fonendo cuya campana redonda lleva a un niño que se expresa -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M30 14 C24 34 22 50 40 62 M58 14 C64 34 66 50 48 62" stroke="#8aa9bb" stroke-width="5"/>
+    <path d="M40 62 Q44 65 48 62" stroke="#1A455E" stroke-width="5"/>
+    <path d="M44 64 C44 92 54 104 70 102" stroke="#1A455E" stroke-width="6"/>
+  </g>
+  <rect x="24" y="9" width="11" height="8" rx="4" fill="#1A455E"/>
+  <rect x="53" y="9" width="11" height="8" rx="4" fill="#1A455E"/>
+  <circle cx="86" cy="84" r="27" fill="#fff" stroke="#1A455E" stroke-width="6"/>
+  <clipPath id="sm-c"><circle cx="86" cy="84" r="24"/></clipPath>
+  <g clip-path="url(#sm-c)">
+    <circle cx="86" cy="84" r="24" fill="#d9efee"/>
+    <path d="M64 112 Q64 92 81 92 Q98 92 98 112 Z" fill="#F49257"/>
+    <circle cx="81" cy="80" r="9" fill="#F6D0B1"/>
+    <path d="M72 79 Q72 68 82 69 Q90 69 90 77 Q84 74 77 76 Q74 77 72 79 Z" fill="#1A455E"/>
+  </g>
+  <g fill="none" stroke="#2C9697" stroke-width="2.6" stroke-linecap="round">
+    <path d="M94 76 Q98 80 94 84"/><path d="M98 72 Q104 80 98 88"/>
+  </g>
+</svg>
