@@ -698,8 +698,10 @@
   const espirometro = `<rect x="600" y="300" width="150" height="16" rx="4" fill="#b0bec5"/><rect x="615" y="316" width="10" height="124" fill="#90a4ae"/><rect x="725" y="316" width="10" height="124" fill="#90a4ae"/>` +
     `<rect x="610" y="190" width="130" height="100" rx="10" fill="#263238"/><rect x="620" y="200" width="110" height="80" rx="4" fill="#0d1b24"/><path d="M628 270 L628 270" stroke="#7CFC9A"/>`;
   const curvaFlujo = `<path d="M630 272 L642 212 Q 650 206 660 222 L 720 270" stroke="#7CFC9A" stroke-width="3" fill="none" stroke-dasharray="220" stroke-dashoffset="220"><animate attributeName="stroke-dashoffset" values="220;220;0;0" keyTimes="0;0.35;0.75;1" dur="5s" repeatCount="indefinite"/></path>`;
-  const narizP = (o, cx) => [o[0], o[1] - AV.puntos(cx.prota, { pose: 'sentado' }).r * 1.3 * 0.42];
-  const pinzaNariz = (n) => `<g transform="translate(${n[0]},${n[1]})"><rect x="-13" y="-5" width="26" height="10" rx="5" fill="#ffb74d" stroke="#e65100" stroke-width="2"/><rect x="-3" y="-12" width="6" height="8" rx="2" fill="#e65100"/></g>`;
+  const narizP = (o, cx) => [o[0], o[1] - AV.puntos(cx.prota, { pose: 'sentado' }).r * 1.3 * 0.31];
+  // Pinza de nariz pequeña y suave: dos almohadillas a los lados de la punta de la nariz y un arco fino por arriba
+  // (antes era una barra naranja entre los ojos que parecía un ceño fruncido).
+  const pinzaNariz = (n) => `<g transform="translate(${n[0]},${n[1]})"><path d="M -7 2 Q 0 -9 7 2" stroke="#5c9fd6" stroke-width="2.2" fill="none" stroke-linecap="round"/><ellipse cx="-7" cy="3" rx="3" ry="4" fill="#bbdefb" stroke="#5c9fd6" stroke-width="1.5"/><ellipse cx="7" cy="3" rx="3" ry="4" fill="#bbdefb" stroke="#5c9fd6" stroke-width="1.5"/></g>`;
   const boquilla = (o) => `<rect x="${o[0] - 2}" y="${o[1] - 6}" width="30" height="12" rx="5" fill="#e3f2fd" stroke="#64b5f6" stroke-width="2"/>` + tubo([o[0] + 28, o[1]], [612, 250], '#90a4ae', 7);
   const ESPI = { objetivo: 'boca', sanitario: 'enf', pared: '#e8f5e9', fondo: espirometro };
 
@@ -736,7 +738,7 @@
     espi_pinza: {
       t: 'La pinza en la nariz', i: '👃',
       txt: (c) => `Pone una pinza blandita en la nariz para que el aire no se escape por ahí. Aprieta un poco, pero no duele.`,
-      d: (c) => exploracion(c, { ...ESPI, agarre: [20, -10], paciente: (o, cx) => pinzaNariz(narizP(o, cx)), instrumento: () => '', encima: () => bocadillo(470, 80, 'aire por la boca', 210) }),
+      d: (c) => exploracion(c, { ...ESPI, boca: 'feliz', agarre: [20, -10], paciente: (o, cx) => pinzaNariz(narizP(o, cx)), instrumento: () => '', encima: () => bocadillo(470, 80, 'aire por la boca', 210) }),
     },
     espi_boquilla: {
       t: 'La boquilla', i: '👄',
@@ -752,7 +754,7 @@
     espi_repite: {
       t: 'Otra vez (3 veces)', i: '🔁',
       txt: (c) => `Se repite unas 3 veces para que salga bien. Entre una y otra se descansa. ¡${quien(c)} lo ha hecho genial!`,
-      d: (c) => exploracion(c, { ...ESPI, boca: 'sonrisa', agarre: [60, 30], paciente: (o, cx) => pinzaNariz(narizP(o, cx)), instrumento: () => '',
+      d: (c) => exploracion(c, { ...ESPI, boca: 'feliz', agarre: [60, 30], paciente: (o, cx) => pinzaNariz(narizP(o, cx)), instrumento: () => '',
         encima: () => [0, 1, 2].map((i) => `<g opacity="0">${ICO.en('circle-check', 420 + i * 70, 96, 46, '#fff', '#2e8b57')}${opac('0;1;1', `0;${0.2 + i * 0.25};1`, 4)}</g>`).join('') + `<g class="a-chispa">${estrellaD(660, 96, 24)}</g>` }),
     },
     // ----- TAC -----

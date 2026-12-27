@@ -439,7 +439,11 @@
     ayer: () => luna(52, 52, 18) + `<path d="M76 54 h14 m-6 -6 l6 6 l-6 6" stroke="#56697c" stroke-width="3" fill="none" stroke-linecap="round"/>` + sol(118, 54, 14),
     dias: () => [0, 1, 2].map((i) => luna(22 + i * 44, 48, 12) + sol(44 + i * 44, 82, 8)).join(''),
     semana: () => `<rect x="16" y="14" width="128" height="84" rx="10" fill="#fff" stroke="#2C9697" stroke-width="3"/><rect x="16" y="14" width="128" height="18" rx="9" fill="#2C9697"/>` + Array.from({ length: 14 }, (_, i) => `<rect x="${24 + (i % 7) * 17}" y="${40 + Math.floor(i / 7) * 26}" width="13" height="20" rx="3" fill="${i < 9 ? '#e0533d' : '#e2ebfb'}" opacity="${i < 9 ? 0.85 : 1}"/>`).join(''),
-    siempre: () => `<g><animateTransform attributeName="transform" type="rotate" values="0 80 56;360 80 56" dur="4s" repeatCount="indefinite"/><path d="M80 18 A38 38 0 1 1 42 56" stroke="#2C9697" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M80 6 L94 18 L80 30 Z" fill="#2C9697"/></g>`,
+    // Una flecha que da la vuelta (vuelve y vuelve) y dentro tres «ay» que se encienden uno detrás de otro: una vez, otra, otra.
+    siempre: () => `<g><animateTransform attributeName="transform" type="rotate" values="0 80 56;360 80 56" dur="6s" repeatCount="indefinite"/>` +
+      `<path d="M80 18 A38 38 0 1 1 47.1 37" stroke="#2C9697" stroke-width="7" fill="none" stroke-linecap="round"/>` +
+      `<path d="M55.9 43.2 L38.3 33 L54.4 23.4 Z" fill="#2C9697" stroke="#2C9697" stroke-width="3" stroke-linejoin="round"/></g>` +
+      [62, 80, 98].map((x, i) => `<circle cx="${x}" cy="56" r="7" fill="#e2ebfb" stroke="#b0bec5" stroke-width="1.5"/><circle cx="${x}" cy="56" r="7" fill="#e53935" opacity="0">${anim('opacity', `0;${(0.1 + i * 0.22).toFixed(2)};${(0.14 + i * 0.22).toFixed(2)};0.85;1`, '0;0;1;1;0', 2.6)}${anim('r', `0;${(0.1 + i * 0.22).toFixed(2)};${(0.2 + i * 0.22).toFixed(2)};1`, '7;7;9;7', 2.6)}</circle>`).join(''),
     nose: () => `<circle cx="80" cy="56" r="40" fill="#e2ebfb"/><text x="80" y="76" text-anchor="middle" font-size="58" font-weight="900" fill="#2C9697">?</text>`,
   };
   const DIBV = (v, c, a, d) => {
