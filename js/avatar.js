@@ -783,46 +783,47 @@
       s = s.slice(0, iCuerpo) + `<g transform="translate(0,${n(-L)})">` + s.slice(iCuerpo) + '</g>' +
         [-1, 1].map((k) => { const x = k * tw * 1.4; return `<path d="M ${n(k * tw * 1.02)} ${n(-L + 1)} L ${n(x)} ${n(-Rc * 2.1)} L ${n(x)} ${n(-Rc)}" stroke="${met}" stroke-width="3.5" fill="none" stroke-linejoin="round"/><ellipse cx="${n(x)}" cy="${n(-Rc)}" rx="${n(Rc * 0.45)}" ry="${n(Rc)}" fill="${neu}"/><ellipse cx="${n(x)}" cy="${n(-Rc)}" rx="${n(Rc * 0.18)}" ry="${n(Rc * 0.38)}" fill="${metO}"/>`; }).join('');
     }
-    // perro de asistencia: labrador sentado de perfil, mirando a la persona, con arnés de asistencia (chaleco, asa) y correa a la mano
+    // perro de asistencia: labrador de pie, a cuatro patas, de lado y mirando a la persona, con su peto de asistencia (asa rígida) y la correa a la mano
     if (ayudas && acc.perro) {
-      const lado = acc.respirador && !acc.gotero ? 1 : -1, f = -lado, K = 1.12;
-      let x = silla ? lado * (silla.xw + silla.rx + 62) : lado * (tw + aw + 64);
+      const lado = acc.respirador && !acc.gotero ? 1 : -1, f = -lado, K = 1.1;
+      let x = silla ? lado * (silla.xw + silla.rx + 12 + 66 * K) : lado * (tw + aw + 12 + 66 * K);
       if (acc.respirador && lado < 0) x -= tw * 1.0 + 10;
       if (acc.gotero && lado > 0) x += tw * 0.8;
-      const pe = '#dcae6a', peO = '#bf8a45', peS = '#c99752', peC = '#f1d7a8', ch = '#2d6fb5', chO = '#1f5594', met = '#9aa6b2';
+      const pe = '#dcae6a', peO = '#b88444', peC = '#f1d7a8', ch = '#2d6fb5', chO = '#1f5594';
+      const pata = (x0, col, pie) => `<path d="M ${x0} -40 L ${x0} -3" stroke="${col}" stroke-width="9" stroke-linecap="round"/><ellipse cx="${x0 + 2.5}" cy="-3" rx="7" ry="3.6" fill="${pie}"/>`;
       const d =
-        // cola apoyada en el suelo
-        `<path d="M -30 -10 Q -46 -6 -56 -9" stroke="${peO}" stroke-width="8" fill="none" stroke-linecap="round"/>` +
-        // anca y pata trasera
-        `<ellipse cx="-14" cy="-24" rx="23" ry="22" fill="${peS}"/><ellipse cx="-4" cy="-4.5" rx="16" ry="5.5" fill="${peO}"/>` +
-        // cuerpo erguido y pecho
-        `<path d="M -32 -18 Q -30 -58 0 -70 Q 22 -76 26 -58 Q 30 -36 22 -14 Q 4 -6 -20 -8 Z" fill="${pe}"/>` +
-        `<path d="M 20 -64 Q 31 -48 24 -24" stroke="${peC}" stroke-width="7" fill="none" stroke-linecap="round" opacity="0.8"/>` +
-        // patas delanteras (la del fondo más oscura)
-        `<rect x="7" y="-46" width="9" height="44" rx="4.5" fill="${peO}"/><ellipse cx="14" cy="-3.5" rx="8" ry="4" fill="${peO}"/>` +
-        `<rect x="14" y="-44" width="10" height="42" rx="5" fill="${pe}"/><ellipse cx="22" cy="-3.5" rx="9" ry="4.5" fill="${peC}"/>` +
-        // chaleco de asistencia con la huella, cinchas y asa rígida
-        `<path d="M -27 -50 Q -8 -66 16 -66 L 22 -44 Q 0 -36 -26 -34 Z" fill="${ch}"/>` +
-        `<path d="M 16 -66 L 22 -44" stroke="${chO}" stroke-width="5" stroke-linecap="round"/><path d="M -2 -40 L 0 -36" stroke="${chO}" stroke-width="5"/>` +
-        `<rect x="-14" y="-57" width="18" height="12" rx="3" fill="#fff"/>` +
-        `<ellipse cx="-5" cy="-49" rx="3.4" ry="2.8" fill="${ch}"/>` + [-9.4, -6.6, -3.4, -0.6].map((dx, k) => `<circle cx="${dx}" cy="${k % 3 ? -54.2 : -52.6}" r="1.4" fill="${ch}"/>`).join('') +
-        `<path d="M -16 -60 L -22 -86 L -6 -90 L 0 -64" stroke="${met}" stroke-width="3.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M -23 -86 L -5 -90" stroke="#2b3138" stroke-width="5.5" stroke-linecap="round"/>` +
-        // cuello y cabeza de perfil
-        `<path d="M 8 -66 Q 16 -86 26 -90 Q 32 -78 26 -62 Z" fill="${pe}"/>` +
-        `<path d="M 10 -72 Q 20 -66 28 -72" stroke="${ca}" stroke-width="4.5" fill="none" stroke-linecap="round"/>` +
-        `<ellipse cx="26" cy="-94" rx="15" ry="13" fill="${pe}"/>` +
-        `<path d="M 33 -101 Q 50 -100 54 -92 Q 55 -84 44 -83 L 32 -83 Z" fill="${pe}"/>` +
-        `<path d="M 36 -86 Q 46 -84 52 -88" stroke="${peC}" stroke-width="3" fill="none" stroke-linecap="round"/>` +
-        `<ellipse cx="53.5" cy="-95" rx="4.2" ry="3.4" fill="#2b2b2b"/><path d="M 52 -86 Q 46 -84 40 -85" stroke="#2b2b2b" stroke-width="1.3" fill="none" stroke-linecap="round"/>` +
-        `<circle cx="34" cy="-99" r="2.6" fill="#2b2b2b"/><circle cx="34.8" cy="-99.8" r="0.8" fill="#fff"/><path d="M 30 -104 Q 34 -106 38 -104" stroke="${peO}" stroke-width="1.6" fill="none" stroke-linecap="round"/>` +
-        `<path d="M 16 -102 Q 10 -98 12 -84 Q 14 -76 20 -80 Q 24 -90 22 -100 Z" fill="${peO}"/>`;
+        // cola
+        `<path d="M -38 -46 Q -52 -44 -58 -28" stroke="${pe}" stroke-width="7" fill="none" stroke-linecap="round"/>` +
+        // patas del fondo (más oscuras)
+        pata(-22, peO, peO) + pata(30, peO, peO) +
+        // cuerpo, anca y pecho
+        `<path d="M -40 -44 Q -40 -58 -22 -58 L 22 -58 Q 40 -58 42 -44 Q 42 -30 26 -29 L -24 -29 Q -40 -30 -40 -44 Z" fill="${pe}"/>` +
+        `<ellipse cx="-28" cy="-40" rx="14" ry="15" fill="${pe}"/><ellipse cx="34" cy="-42" rx="11" ry="14" fill="${pe}"/>` +
+        `<path d="M 40 -50 Q 46 -40 40 -30" stroke="${peC}" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.8"/>` +
+        // patas de delante (las de este lado)
+        pata(-30, pe, peC) + pata(36, pe, peC) +
+        // peto de asistencia: chaleco azul, cincha del pecho, parche blanco con huella y asa rígida
+        `<path d="M -24 -60 L 24 -60 Q 28 -46 24 -32 L -22 -32 Q -27 -46 -24 -60 Z" fill="${ch}"/>` +
+        `<path d="M 24 -59 Q 31 -45 25 -32" stroke="${chO}" stroke-width="5" fill="none"/><path d="M 30 -60 Q 40 -44 34 -30" stroke="${chO}" stroke-width="4" fill="none"/>` +
+        `<rect x="-14" y="-53" width="22" height="15" rx="3" fill="#fff"/>` +
+        `<ellipse cx="-3" cy="-43" rx="3.6" ry="3" fill="${ch}"/>` + [[-8, -47.5], [-5, -49.5], [-1, -49.5], [2, -47.5]].map(([a, b]) => `<circle cx="${a}" cy="${b}" r="1.5" fill="${ch}"/>`).join('') +
+        `<path d="M -10 -60 L -6 -86 L 14 -86 L 16 -60" stroke="#9aa6b2" stroke-width="3.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M -7 -86 L 15 -86" stroke="#2b3138" stroke-width="6" stroke-linecap="round"/>` +
+        // cuello, collar y cabeza de perfil
+        `<path d="M 26 -56 Q 32 -78 44 -82 Q 50 -70 42 -48 Z" fill="${pe}"/>` +
+        `<path d="M 29 -66 Q 37 -61 45 -66" stroke="${ca}" stroke-width="4.5" fill="none" stroke-linecap="round"/>` +
+        `<ellipse cx="46" cy="-82" rx="14" ry="12" fill="${pe}"/>` +
+        `<path d="M 52 -89 Q 68 -88 72 -80 Q 73 -72 62 -71 L 52 -71 Z" fill="${pe}"/>` +
+        `<path d="M 56 -74 Q 64 -72 70 -76" stroke="${peC}" stroke-width="3" fill="none" stroke-linecap="round"/>` +
+        `<ellipse cx="71.5" cy="-83" rx="4" ry="3.3" fill="#2b2b2b"/><path d="M 70 -74 Q 64 -72 58 -73" stroke="#2b2b2b" stroke-width="1.3" fill="none" stroke-linecap="round"/>` +
+        `<circle cx="53" cy="-87" r="2.5" fill="#2b2b2b"/><circle cx="53.8" cy="-87.8" r="0.8" fill="#fff"/>` +
+        `<path d="M 37 -90 Q 31 -86 33 -72 Q 35 -65 41 -68 Q 45 -78 43 -88 Z" fill="${peO}"/>`;
       s += `<g transform="translate(${n(x)},0) scale(${n(K * f)},${n(K)})">${d}</g>`;
       // correa: del collar a la mano de ese lado (si hay brazo)
       if (!faltaB(lado)) {
         const hx = silla ? lado * (silla.xw - silla.rx * 0.3) : (lado > 0 ? tw + aw / 2 - 3 : -tw - aw / 2 + 3);
         const hy = silla ? -silla.Rw * 0.95 : shY + 3 + armL;
-        const cx = x + f * 18 * K, cy = -70 * K;
-        s += `<path d="M ${n(cx)} ${n(cy)} Q ${n((cx + hx) / 2)} ${n(Math.max(cy, hy) + 16)} ${n(hx)} ${n(hy)}" stroke="${chO}" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="${n(hx)}" cy="${n(hy)}" r="${n(aw * 0.62)}" fill="${piel}"/>`;
+        const cx = x + f * 37 * K, cy = -63 * K;
+        s += `<path d="M ${n(cx)} ${n(cy)} Q ${n((cx + hx) / 2)} ${n(Math.max(cy, hy) + 14)} ${n(hx)} ${n(hy)}" stroke="${chO}" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="${n(hx)}" cy="${n(hy)}" r="${n(aw * 0.62)}" fill="${piel}"/>`;
       }
     }
     return s;
@@ -923,7 +924,7 @@
       const lado = en ? xw + Rw * 0.4 : g.tw * 1.3;
       const izq = a.respirador ? (en ? lado + g.tw * 1.1 : g.tw * 2.0) : lado, der = a.gotero ? (en ? lado + g.tw * 0.55 : g.tw * 2.1) : lado;
       let iz = izq, de = der;
-      if (a.perro) { const base = (en ? xw + Rw * 0.4 : g.tw + g.aw) + 64 + 64; if (a.respirador && !a.gotero) de = Math.max(de, base + (a.gotero ? g.tw * 0.8 : 0)); else iz = Math.max(iz, base + (a.respirador ? g.tw + 10 : 0)); }
+      if (a.perro) { const base = (en ? xw + Rw * 0.4 : g.tw + g.aw) + 76 + 74; if (a.respirador && !a.gotero) de = Math.max(de, base + (a.gotero ? g.tw * 0.8 : 0)); else iz = Math.max(iz, base + (a.respirador ? g.tw + 10 : 0)); }
       k = Math.min(k, (ancho / 2 - 6) / Math.max(iz, de));
     }
     return `<svg viewBox="0 0 ${ancho} ${alto}" xmlns="http://www.w3.org/2000/svg"><ellipse cx="${ancho / 2}" cy="${alto - 12}" rx="${ancho * 0.28}" ry="8" fill="rgba(0,0,0,0.08)"/><g transform="translate(${ancho / 2},${alto - 12}) scale(${n(k)})">${dibujar(c, o)}</g></svg>`;
