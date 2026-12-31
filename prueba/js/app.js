@@ -1,0 +1,435 @@
+// SAAC Med · aplicación. Todo se guarda en este aparato (localStorage); no sale nada a internet.
+(function () {
+  const CLAVE = 'anticipa.v1';
+  const $ = (s, r = document) => r.querySelector(s);
+  const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
+  const uid = () => Math.random().toString(36).slice(2, 9);
+
+  function inicial() {
+    return {
+      personas: [
+        { id: 'p1', papel: 'prota', nombre: '', edad: 'nino', sexo: 'nino', piel: 2, cara: 'redonda', pelo: 'corto', colorPelo: '#3b2414', ojos: '#5a3a1e', superior: 'camiseta', colorSup: '#2d9cdb', estampado: '🦖', inferior: 'largo', colorInf: '#2f3e5c', zapatos: '#e94f37', colorAcc: '#e94f37', acc: {} },
+        { id: 'p2', papel: 'acomp', nombre: 'Mamá', edad: 'adulto', sexo: 'nina', piel: 2, cara: 'ovalada', pelo: 'largo', colorPelo: '#6a4125', ojos: '#5a3a1e', superior: 'sudadera', colorSup: '#9b51e0', estampado: '', inferior: 'largo', colorInf: '#2f3e5c', zapatos: '#ffffff', colorAcc: '#e36fa8', acc: { pendientes: true } },
+        { id: 'p3', papel: 'acomp', nombre: 'Papá', edad: 'adulto', sexo: 'nino', piel: 2, cara: 'cuadrada', pelo: 'corto', colorPelo: '#1d1a1a', ojos: '#5a3a1e', superior: 'camisa', colorSup: '#27ae60', estampado: '', inferior: 'largo', colorInf: '#4f4f4f', zapatos: '#4f4f4f', colorAcc: '#2d9cdb', acc: { barba: true } },
+        { id: 'med', papel: 'med', nombre: 'La médica', edad: 'adulto', sexo: 'nina', piel: 1, cara: 'ovalada', pelo: 'coleta', colorPelo: '#a8743c', ojos: '#3f7cc9', superior: 'bata', colorSup: '#4fc3f7', inferior: 'largo', colorInf: '#2f3e5c', zapatos: '#ffffff', colorAcc: '#2d9cdb', acc: { fonendo: true } },
+        { id: 'enf', papel: 'enf', nombre: 'El enfermero', edad: 'adulto', sexo: 'nino', piel: 4, cara: 'redonda', pelo: 'corto', colorPelo: '#1d1a1a', ojos: '#5a3a1e', superior: 'pijama', colorSup: '#4db6ac', inferior: 'largo', colorInf: '#4db6ac', zapatos: '#ffffff', colorAcc: '#2d9cdb', acc: {} },
+      ],
+      protaId: 'p1', acompIds: ['p2'],
+      coche: { tipo: 'turismo', color: '#2d9cdb' },
+      hospId: 'puertoreal',
+      historias: [],
+      ajustes: { seg: 7, auto: true },
+    };
+  }
+  let st;
+  try { st = JSON.parse(localStorage.getItem(CLAVE)) || inicial(); } catch { st = inicial(); }
+  // Migración: de un acompañante (acompId) a varios (acompIds).
+  const aLista = (v) => (Array.isArray(v) ? v : v ? [v] : []);
+  if (!Array.isArray(st.acompIds)) { st.acompIds = 'acompId' in st ? aLista(st.acompId) : ['p2']; delete st.acompId; }
+  (st.historias || []).forEach((h) => { if ('acompId' in h) { if (h.acompId === '') h.acompIds = []; else if (h.acompId) h.acompIds = [h.acompId]; delete h.acompId; } });
+  // Migración: barba y bigote pasan de accesorio a estilo.
+  st.personas.forEach((p) => { if (p.acc && p.acc.barba && !p.barba) p.barba = 'completa'; if (p.acc && p.acc.bigote && !p.bigote) p.bigote = 'grueso'; if (p.acc) { delete p.acc.barba; delete p.acc.bigote; } });
+  const guardar = () => localStorage.setItem(CLAVE, JSON.stringify(st));
+  const persona = (id) => st.personas.find((p) => p.id === id);
+  if (!Array.isArray(st.hospPropios)) st.hospPropios = [];
+  if (!Array.isArray(st.hospOcultos)) st.hospOcultos = [];
+  if (!Array.isArray(st.hospFav)) st.hospFav = [];
+  window.ANTST = () => st;
+  const hosp = (id) => HOSP.de(id, st) || HOSP.todos(st)[0] || HOSP.LISTA[0];
+  let nh = { nombre: '', ciudad: '', estilo: 'bloque', color: '#f7f7f2' }; // hospital nuevo a medio escribir
+  const PAPEL = { prota: 'Protagonista', acomp: 'Acompañante', med: 'Médico/a', enf: 'Enfermero/a' };
+
+  // Protagonista sin nombre: se le nombra según su edad y sexo (nunca «Peque» a un adulto)
+  const EXPS_PRUEBA = [['sonrisa', 'Sonrisa'], ['feliz', 'Feliz'], ['tranquila', 'Tranquilo'], ['abierta', 'Boca abierta'], ['sorpresa', 'Sorpresa'], ['duda', 'Duda'], ['triste', 'Triste'], ['llora', 'Llora'], ['dolor', 'Dolor'], ['susto', 'Susto'], ['nervios', 'Nervios'], ['enfado', 'Enfado'], ['verguenza', 'Vergüenza'], ['aburre', 'Aburrido'], ['cansado', 'Cansado'], ['dormido', 'Dormido'], ['mareo', 'Mareo'], ['nauseas', 'Náuseas'], ['vomito', 'Vómito'], ['tapada', 'Se tapa']];
+  // Encuadra la vista de prueba en la cabeza (la cara se ve grande aunque el cuerpo sea pequeño).
+  function encuadrarCara(cont) {
+    const svg = cont && cont.querySelector('svg'); if (!svg) return;
+    const im = [...svg.querySelectorAll('image')].find(x => /exp_/.test(x.getAttribute('href') || '')) || svg.querySelector('image');
+    if (!im) return;
+    try {
+      const b = im.getBBox(), m = im.getCTM(), r = svg.getCTM().inverse().multiply(m);
+      const p1 = new DOMPoint(b.x, b.y).matrixTransform(r), p2 = new DOMPoint(b.x + b.width, b.y + b.height).matrixTransform(r);
+      const w = Math.abs(p2.x - p1.x), h = Math.abs(p2.y - p1.y), x = Math.min(p1.x, p2.x), y = Math.min(p1.y, p2.y);
+      const lado = Math.max(w, h) * 1.4;
+      svg.setAttribute('viewBox', `${x + w / 2 - lado / 2} ${y + h / 2 - lado * 0.56} ${lado} ${lado}`);
+    } catch (e) { }
+  }
+  function genericoProta(p) {
+    const f = p.sexo === 'nina', o = p.sexo === 'otro';
+    if (p.edad === 'pequeno' || p.edad === 'nino') return o ? 'Peque' : f ? 'La niña' : 'El niño';
+    if (p.edad === 'adolescente') return o ? 'La persona joven' : f ? 'La chica' : 'El chico';
+    return o ? 'La persona' : f ? 'La paciente' : 'El paciente';
+  }
+  function contexto(h) {
+    const c = {
+      prota: (() => { const p = persona(st.protaId) || st.personas[0]; return p && !(p.nombre || '').trim() ? Object.assign({}, p, { nombre: T(genericoProta(p)), sinNombre: true }) : p; })(),
+      acomps: ((h && Array.isArray(h.acompIds)) ? h.acompIds : st.acompIds).map(persona).filter(Boolean),
+      med: persona('med'), enf: persona('enf'),
+      coche: st.coche,
+      hosp: hosp((h && h.hospId) || st.hospId),
+    };
+    c.acomp = c.acomps[0] || null;
+    return c;
+  }
+
+  // ---------------- Vistas ----------------
+  const V = {};
+
+  V.inicio = () => {
+    const c = contexto();
+    const n = st.historias.length;
+    return `<section class="portada"><h1>${c.prota.sinNombre ? 'Hola' : `Hola, ${esc(c.prota.nombre)}`}</h1><p class="sub">Prepara lo que va a pasar en el médico, paso a paso.</p></section>
+    <div class="principal">
+      <button class="tile grande" onclick="location.hash='#sintomas'"><span class="lienzo tono-a">${GESTOS.svg('contento', c.prota, null, 200, 230)}</span><span class="tx"><b>¿Qué me pasa?</b><small>${esc(c.prota.nombre)} señala qué le pasa, dónde y cuánto, y se lo enseña al médico.</small></span></button>
+      <button class="tile grande" onclick="location.hash='#crear'"><span class="lienzo tono-b">${ESC.svg('consulta', c).replace('<svg', '<svg preserveAspectRatio="xMidYMid slice"')}</span><span class="tx"><b>Crear una historia</b><small>Elige qué va a pasar y mírala animada, de casa a casa.</small></span></button>
+    </div>
+    <h2>Lo nuestro</h2>
+    <div class="secundaria">
+      <button class="tile" onclick="location.hash='#mis'"><span class="lienzo escena-mini">${n ? ESC.svg(st.historias[n - 1].pasos[Math.min(4, st.historias[n - 1].pasos.length - 1)].e, contexto(st.historias[n - 1])) : ESC.svg('casa_salir', c)}</span><b>Mis historias</b><small>${n ? n + (n === 1 ? ' guardada' : ' guardadas') : 'Aún ninguna'}</small></button>
+      <button class="tile" onclick="location.hash='#personajes'"><span class="lienzo">${AV.svgSuelto(c.prota, { boca: 'feliz' }, 160, 150)}</span><b>Personajes</b><small>Familia, médica y enfermero</small></button>
+      <button class="tile" onclick="location.hash='#coche'"><span class="lienzo">${COCHE.svgSuelto(c.coche.tipo, c.coche.color, ESC.ocupantes(c), 260, 130)}</span><b>Nuestro coche</b><small>${esc(COCHE.TIPOS[c.coche.tipo].nombre)}</small></button>
+      <button class="tile" onclick="location.hash='#hospital'"><span class="lienzo">${HOSP.svgSuelto(c.hosp.id, '100%', '100%')}</span><b>Nuestro hospital</b><small>${esc(c.hosp.nombre)}</small></button>
+      <button class="tile" onclick="location.hash='#ficha'"><span class="lienzo icono">${ICO.h('clipboard', 44)}</span><b>Ficha para el médico</b><small>Se rellena una vez y sale en todos los informes</small></button>
+      <button class="tile" onclick="location.hash='#fotos'"><span class="lienzo icono">${ICO.h('camera', 44)}</span><b>Fotos de verdad</b><small>Casa, coche, desayuno y hospital</small></button>
+    </div>
+    <h2>Más allá de la consulta</h2>
+    <div class="secundaria otros">
+      <button class="tile pol" onclick="location.hash='#pol'"><span class="lienzo icono">${ICO.h('shield', 44)}</span><b>SAAC Pol</b><small>Contar a la policía qué ha pasado, señalando. Al final sale la denuncia.</small></button>
+      <button class="tile prot" onclick="location.hash='#protege'"><span class="lienzo icono">${ICO.h('hand-heart', 44)}</span><b>Protocolos especiales</b><small>Para contar una agresión o un maltrato sin tener que decirlo en voz alta.</small></button>
+    </div>
+    <p class="creditos autoria">Caras, personajes y animaciones: diseño de Santiago Díaz Fandiño (© 2026).</p>
+    <p class="creditos">Pictogramas de apoyo: autor Sergio Palao; origen ARASAAC (arasaac.org); licencia CC BY-NC-SA. Los pictogramas son propiedad del Gobierno de Aragón. Iconos: Lucide.</p>
+    <p class="creditos contacto"><a href="#quienes">Quiénes somos</a> · <a href="#privacidad">Privacidad</a></p>
+    <p class="creditos contacto">Contacto: <a href="mailto:contacto@saacmed.com">contacto@saacmed.com</a></p>`;
+  };
+
+  // ------- Quiénes somos -------
+  V.quienes = () => `<div class="quienes">
+    <div class="q-cab"><img class="q-sim" src="img/marca/simbolo.png?v=2" alt=""><div><h1>Quiénes somos</h1><p class="sub">SAAC Med es <b>gratuita</b>. Para siempre y para todo el mundo.</p></div></div>
+    <section class="q-bloque"><span class="q-ico">${ICO.h('heart', 30)}</span><div>
+      <p>Esta app nace de las inquietudes de la mamá y el papi de Jesús, un niño maravilloso autista. <b>Elena</b> es psicóloga y trabajadora social; <b>Santiago</b> es psicólogo y estudiante de Medicina. Los dos estudiaron psicología para entender y acompañar de la mejor manera la educación y el cuidado de Jesús, y más tarde, conforme Jesús crecía, Santiago empezó Medicina para que Jesús tuviera ese recurso en casa. En las prácticas, con su mirada de psicólogos, se dieron cuenta de lo necesaria que resulta una herramienta como esta para el buen desarrollo de la práctica médica con personas con necesidades especiales.</p>
+      <p>Hoy en día las nuevas herramientas nos dotan de capacidad para generar este tipo de productos de apoyo.</p>
+      <p>Con la intención de mejorar la vida de las personas que necesitan sistemas alternativos y aumentativos de la comunicación, se crea esta app y se pone a disposición de tod@s de manera gratuita.</p>
+    </div></section>
+    <section class="q-bloque"><span class="q-ico">${ICO.h('house', 30)}</span><div>
+      <h2>Tus datos, en tu casa</h2>
+      <p>Lo que creas aquí (personajes, historias, fotos) se queda en tu dispositivo: no se sube a ningún sitio. Para entrar solo te pedimos un correo electrónico, que es lo único que guardamos. Si conectas tu cuenta de Google o de ElevenLabs para hacer vídeos, la imagen de los pasos que elijas se envía a ese servicio, y siempre te lo pregunta antes.</p>
+      <p><a href="#privacidad">Política de privacidad y aviso legal</a></p>
+      ${window.REG && REG.sesion() ? `<p class="sub">Has entrado con <b>${esc(REG.sesion().correo || '')}</b>. <button class="btn peq" onclick="REG.salir()">Cerrar sesión</button></p>` : ''}
+    </div></section>
+    <section class="q-bloque"><span class="q-ico">${ICO.h('image', 30)}</span><div>
+      <h2>Pictogramas de ARASAAC</h2>
+      <p>Los pictogramas de apoyo son de <b>ARASAAC</b>, el Centro Aragonés para la Comunicación Aumentativa y Alternativa, que los ofrece gratis a todo el mundo. Gracias por hacer posible tantas herramientas como esta.</p>
+      <p class="creditos" style="margin:6px 0 0">Autor de los pictogramas: Sergio Palao. Origen: ARASAAC (<a href="https://arasaac.org" target="_blank" rel="noopener">arasaac.org</a>). Licencia: CC BY-NC-SA. Propiedad: Gobierno de Aragón (España).</p>
+    </div></section>
+    <p class="creditos">Caras, personajes y animaciones: diseño de Santiago Díaz Fandiño (© 2026). Iconos: Lucide.</p>
+    <p class="creditos contacto">Contacto: <a href="mailto:contacto@saacmed.com">contacto@saacmed.com</a></p>
+    <p class="copy">© 2026 Elena Jiménez y Santiago Díaz. Todos los derechos reservados. Los pictogramas, las caras y los iconos mantienen las licencias de sus autores.</p>
+  </div>`;
+
+  // ------- Política de privacidad -------
+  V.privacidad = () => `<div class="quienes privacidad">${window.REG ? REG.politica() : ''}<p class="creditos contacto">Contacto: <a href="mailto:contacto@saacmed.com">contacto@saacmed.com</a></p></div>`;
+
+  V.personajes = () => {
+    const tarj = (p) => `<button class="tarjeta persona" onclick="location.hash='#editar/${p.id}'">${AV.svgSuelto(p, { boca: 'sonrisa' }, 160, 210)}<b>${p.nombre ? esc(p.nombre) : 'Sin nombre'}</b><span class="etq ${p.id === st.protaId ? 'prota' : ''}">${p.id === st.protaId ? ICO.h('star', 15) + ' Protagonista' : PAPEL[p.papel]}</span></button>`;
+    return `<h1>Personajes</h1><p class="sub">Toca uno para cambiarlo. El protagonista sale en todas las historias.</p>
+      <div class="rejilla">${st.personas.map(tarj).join('')}
+      <button class="tarjeta anadir" onclick="ANT.nuevo('acomp')"><div class="ico">${ICO.h('plus', 40)}</div><b>Nuevo acompañante</b><small>Madre, hijo, pareja, cuidadora, amiga…</small></button>
+      <button class="tarjeta anadir" onclick="ANT.nuevo('prota')"><div class="ico">${ICO.h('baby', 40)}</div><b>Nuevo protagonista</b><small>Otra persona: niño, joven, adulto o mayor</small></button></div>`;
+  };
+
+  function grupoOpc(titulo, campo, lista, p) {
+    return `<div class="grupo"><h3>${titulo}</h3><div class="opc">${lista.map(([v, t]) => `<button class="${(p[campo] ?? ({ cejas: 'normales', complexion: 'normal' }[campo] || '')) === v ? 'sel' : ''}" onclick="ANT.pon('${campo}','${v}')">${t}</button>`).join('')}</div></div>`;
+  }
+  function grupoColor(titulo, campo, lista, p) {
+    return `<div class="grupo"><h3>${titulo}</h3><div class="opc">${lista.map((v, i) => {
+      const val = campo === 'piel' ? i : v;
+      return `<button class="muestra ${p[campo] === val ? 'sel' : ''}" style="background:${v}" aria-label="${v}" onclick="ANT.pon('${campo}',${campo === 'piel' ? i : `'${v}'`})"></button>`;
+    }).join('')}</div></div>`;
+  }
+
+  V.editar = (id) => {
+    const p = persona(id);
+    if (!p) return V.personajes();
+    const O = AV.OPC;
+    return `<div class="fila" style="justify-content:space-between"><h1>${p.nombre ? esc(p.nombre) : 'Sin nombre'}</h1>
+      <div class="fila"><button class="btn" onclick="ANT.azar()">${ICO.h('dices', 22)}Al azar</button><button class="btn pri" onclick="location.hash='#personajes'">Listo</button></div></div>
+      <div class="editor"><div class="vista" id="vista">${AV.svgSuelto(p, { boca: 'sonrisa' }, 320, 420)}</div><div>
+      <div class="grupo"><h3>Foto de la cara en el avatar</h3><p class="sub" style="margin:0 0 8px">Opcional. Con foto, en las historias sale su cara de verdad (sin expresiones). Se queda en este dispositivo.</p>
+        <div class="fila">${p.foto ? `<img class="cara-mini" src="${p.foto}" alt="">` : ''}<label class="btn pri">${ICO.h('camera', 22)}${p.foto ? 'Cambiar la foto' : 'Hacer o elegir foto'}<input type="file" accept="image/*" hidden onchange="FOTOS.subirCara('${p.id}', this)"></label>${p.foto ? `<button class="btn" onclick="FOTOS.quitarCara('${p.id}')">Quitar foto (volver al dibujo)</button>` : ''}</div>
+        <h3 style="margin-top:14px">Foto solo para el vídeo con IA</h3><p class="sub" style="margin:0 0 8px">${p.fotoVideo ? 'Puesta. Se usa al hacer vídeos; el avatar no cambia.' : p.foto ? 'Sin foto propia: el vídeo usa la del avatar. Puedes poner otra que no cambie el avatar.' : 'Opcional. Se usa solo al hacer vídeos; el avatar sigue siendo el dibujo.'}</p>
+        <div class="fila">${p.fotoVideo ? `<img class="cara-mini" src="${p.fotoVideo}" alt="">` : ''}<label class="btn">${ICO.h('clapperboard', 22)}${p.fotoVideo ? 'Cambiar' : 'Poner foto para el vídeo'}<input type="file" accept="image/*" hidden onchange="FOTOS.subirCara('${p.id}', this, 'video')"></label>${p.fotoVideo ? `<button class="btn" onclick="FOTOS.quitarCara('${p.id}','video')">Quitar</button>` : ''}</div></div>
+      <div class="grupo"><h3>Nombre</h3><input type="text" value="${esc(p.nombre)}" placeholder="Escribe su nombre" oninput="ANT.pon('nombre',this.value,true)" maxlength="24">
+        <div class="opc" style="margin-top:10px">${Object.entries(PAPEL).map(([k, t]) => `<button class="${p.papel === k ? 'sel' : ''}" onclick="ANT.pon('papel','${k}')">${t}</button>`).join('')}</div>
+        ${p.papel === 'prota' ? `<p style="margin:10px 0 0">${st.protaId === p.id ? 'Es el protagonista de las historias.' : `<button class="btn peq acento" onclick="ANT.hazProta('${p.id}')">Hacer protagonista</button>`}</p>` : ''}
+        ${p.papel === 'acomp' ? `<p style="margin:10px 0 0"><button class="btn peq ${st.acompIds.includes(p.id) ? 'sel' : ''}" onclick="ANT.hazAcomp('${p.id}')">${st.acompIds.includes(p.id) ? '👍 Acompaña por defecto (toca para quitar)' : 'Que acompañe por defecto'}</button></p>` : ''}
+      </div>
+      ${p.papel === 'prota' ? (() => { const m = p.med || {}; const campo = (k, t, ph, area) => `<label class="med-campo"><span>${t}</span>${area ? `<textarea rows="2" placeholder="${ph}" oninput="ANT.ponMed('${k}',this.value)">${esc(m[k] || '')}</textarea>` : `<input type="${k === 'nac' ? 'date' : 'text'}" placeholder="${ph}" value="${esc(m[k] || '')}" oninput="ANT.ponMed('${k}',this.value)">`}</label>`;
+        return `<div class="grupo"><h3>Para el médico</h3><p class="sub" style="margin:0 0 8px">Opcional. Sale en el informe que se enseña en la consulta. Se queda en este dispositivo. <a href="#ficha/${p.id}">Ficha completa: cómo comunica, qué le calma, a quién llamar…</a></p>
+        ${campo('nac', 'Fecha de nacimiento', '')}${campo('diag', 'Diagnósticos', 'Por ejemplo: TEA, epilepsia…')}${campo('alerg', 'Alergias', 'Ninguna conocida')}${campo('medic', 'Medicación habitual', 'Nombre y dosis')}${campo('com', 'Cómo comunica y qué le ayuda', 'Por ejemplo: entiende frases cortas, usa pictogramas; le calma su juguete…', true)}</div>` + (window.DOCS ? DOCS.editor(p.id) : ''); })() : ''}
+      ${grupoOpc('Edad', 'edad', O.edad, p)}
+      ${grupoOpc('Chico o chica', 'sexo', O.sexo, p)}
+      ${grupoColor('Color de piel', 'piel', AV.PIEL, p)}
+      ${grupoOpc('Forma de la cara', 'cara', O.cara, p)}
+      ${grupoColor('Color de ojos', 'ojos', O.ojos, p)}
+      ${grupoOpc('Pelo', 'pelo', O.pelo, p)}
+      ${grupoColor(p.pelo === 'hiyab' ? 'Color del pañuelo' : 'Color del pelo', 'colorPelo', p.pelo === 'hiyab' ? O.colores : O.colorPelo, p)}
+      ${grupoOpc('Cejas', 'cejas', O.cejas, p)}
+      ${grupoOpc('Cuerpo', 'complexion', O.complexion, p)}
+      ${p.edad === 'adulto' || p.edad === 'mayor' ? grupoOpc('Arrugas', 'arrugas', O.arrugas, p) : ''}
+      ${p.edad === 'adulto' || p.edad === 'mayor' || p.edad === 'adolescente' ? `${grupoOpc('Barba', 'barba', O.barba, p)}${grupoOpc('Bigote', 'bigote', O.bigote, p)}${p.barba || p.bigote ? grupoColor('Color de la barba', 'colorBarba', O.colorPelo, p) : ''}` : ''}
+      ${grupoOpc('Ropa de arriba', 'superior', p.papel === 'prota' ? O.superior : O.superior.filter((o) => o[0] !== 'sin'), p)}
+      ${grupoColor('Color de la ropa de arriba', 'colorSup', O.colores, p)}
+      <div class="grupo"><h3>Dibujo de la camiseta</h3><div class="opc">${O.estampado.map((e) => `<button class="emo ${(p.estampado || '') === e ? 'sel' : ''}" onclick="ANT.pon('estampado','${e}')" aria-label="${e ? ICO.de(e) : 'Sin dibujo'}">${e ? ICO.t(e, 26) : ICO.h('ban', 22)}</button>`).join('')}</div></div>
+      ${grupoOpc('Ropa de abajo', 'inferior', O.inferior, p)}
+      ${grupoColor('Color de la ropa de abajo', 'colorInf', O.colores, p)}
+      ${grupoColor('Zapatos', 'zapatos', O.colores, p)}
+      <div class="grupo"><h3>Brazos y piernas</h3><p class="sub" style="margin:0 0 8px;font-size:15px">Toca para quitar o volver a poner una extremidad.</p><div class="opc">${[['bd', 'Brazo derecho'], ['bi', 'Brazo izquierdo'], ['pd', 'Pierna derecha'], ['pi', 'Pierna izquierda']].map(([k, t]) => `<button class="${p.falta && p.falta[k] ? '' : 'sel'}" onclick="ANT.falta('${k}')">${t}</button>`).join('')}</div></div>
+      <div class="grupo"><h3>Accesorios</h3><div class="opc">${O.acc.map(([k, t]) => `<button class="${p.acc && p.acc[k] ? 'sel' : ''}" onclick="ANT.acc('${k}')">${t}</button>`).join('')}${p.papel === 'med' || p.papel === 'enf' ? `<button class="${p.acc && p.acc.fonendo ? 'sel' : ''}" onclick="ANT.acc('fonendo')">Fonendo</button>` : ''}</div></div>
+      ${grupoColor('Color de los accesorios', 'colorAcc', O.colores, p)}
+      <div class="grupo"><h3>Probar expresiones</h3><div class="prueba-exp"><div class="prueba-cara" id="pruebaCara">${AV.svgSuelto(p, { boca: 'sonrisa' }, 160, 210)}</div><div class="opc">${EXPS_PRUEBA.map(([b, t], i) => `<button class="${i ? '' : 'sel'}" data-exp="${b}" onclick="ANT.cara('${b}')">${t}</button>`).join('')}</div></div></div>
+      ${st.personas.length > 2 && !['med', 'enf'].includes(p.id) && p.id !== st.protaId ? `<div class="grupo"><h3>Quitar</h3><button class="btn peq" id="borrarP" onclick="ANT.borrarPersona('${p.id}')">Quitar este personaje</button></div>` : ''}
+      </div></div>`;
+  };
+
+  V.coche = () => {
+    const c = contexto();
+    return `<h1>Nuestro coche</h1><p class="sub">Así sale en las historias, con ${esc(c.prota.nombre)} dentro.</p>
+      <div class="vista" style="position:static;max-width:560px;margin-bottom:16px">${COCHE.svgSuelto(st.coche.tipo, st.coche.color, ESC.ocupantes(c), 540, 260)}</div>
+      <div class="grupo"><h3>Tipo</h3><div class="opc">${Object.entries(COCHE.TIPOS).map(([k, t]) => `<button class="${st.coche.tipo === k ? 'sel' : ''}" onclick="ANT.coche('tipo','${k}')">${t.nombre}</button>`).join('')}</div></div>
+      <div class="grupo"><h3>Color</h3><div class="opc">${COCHE.COLORES.map((v) => `<button class="muestra ${st.coche.color === v ? 'sel' : ''}" style="background:${v}" onclick="ANT.coche('color','${v}')"></button>`).join('')}</div></div>`;
+  };
+
+  V.hospital = () => {
+    const l = HOSP.todos(st), q = HOSP.quitados(st);
+    const tarj = (h) => { const fav = st.hospFav.includes(h.id);
+      return `<div class="tarjeta hosp ${st.hospId === h.id ? 'sel' : ''}"><button class="hosp-usar" onclick="ANT.hosp('${h.id}')"><div class="mini">${HOSP.svgSuelto(h.id, '100%', '100%', st)}</div><b>${esc(h.nombre)}</b><small>${esc(h.ciudad || '')}${st.hospId === h.id ? ' · el vuestro' : ''}</small></button>
+        <div class="hosp-acc"><button class="btn peq ${fav ? 'acento' : ''}" onclick="ANT.hospFav('${h.id}')" aria-label="Preferido">${ICO.h('star', 20)}${fav ? 'Preferido' : 'Preferir'}</button><button class="btn peq" id="hq-${h.id}" onclick="ANT.hospQuitar('${h.id}')" aria-label="Quitar">${ICO.h('trash-2', 20)}Quitar</button></div></div>`; };
+    return `<h1>Hospitales</h1><p class="sub">Elige el vuestro; cada historia puede usar otro. Los preferidos salen primero. Quita los que no uséis y añade los que falten.</p>
+    <div class="rejilla">${l.map(tarj).join('')}</div>
+    <h2 style="margin-top:28px">Añadir un hospital</h2>
+    <div class="grupo"><h3>Nombre</h3><input type="text" id="nh-nombre" maxlength="60" placeholder="Hospital…" value="${esc(nh.nombre)}" oninput="ANT.nh('nombre',this.value)"></div>
+    <div class="grupo"><h3>Ciudad</h3><input type="text" id="nh-ciudad" maxlength="40" placeholder="Ciudad o pueblo" value="${esc(nh.ciudad)}" oninput="ANT.nh('ciudad',this.value)"></div>
+    <div class="grupo"><h3>Cómo es el edificio</h3><div class="opc">${Object.entries(HOSP.ESTILOS).map(([k, t]) => `<button class="${nh.estilo === k ? 'sel' : ''}" onclick="ANT.nh('estilo','${k}',1)">${t}</button>`).join('')}</div>
+      <div class="opc" style="margin-top:10px">${HOSP.COLORES.map((v) => `<button class="muestra ${nh.color === v ? 'sel' : ''}" style="background:${v}" onclick="ANT.nh('color','${v}',1)" aria-label="Color"></button>`).join('')}</div>
+      <div class="mini" style="max-width:420px;margin-top:12px">${`<svg viewBox="0 0 800 500" width="100%" xmlns="http://www.w3.org/2000/svg">${HOSP.fachada({ ...nh, id: 'nuevo', nombre: nh.nombre || 'Hospital' })}</svg>`}</div>
+      <p style="margin:12px 0 0"><button class="btn pri" onclick="ANT.hospNuevo()">${ICO.h('plus', 20)}Guardar hospital</button></p>
+      <p class="sub" style="margin:8px 0 0">Con «Fotos de verdad» puedes poner la foto real de su entrada, la sala de espera y la consulta.</p></div>
+    ${q.length ? `<h2 style="margin-top:28px">Quitados</h2><div class="opc">${q.map((h) => `<button onclick="ANT.hospRecuperar('${h.id}')">${ICO.h('rotate-ccw', 18)} ${esc(h.nombre)}</button>`).join('')}</div>` : ''}`;
+  };
+
+  // ------- Crear / editar historia -------
+  let borrador = null;
+  V.crear = (id) => {
+    if (id) borrador = JSON.parse(JSON.stringify(st.historias.find((h) => h.id === id) || null));
+    if (!borrador) {
+      return `<h1>¿Qué va a pasar?</h1><p class="sub">Elige un modelo. Después puedes quitar, añadir y cambiar pasos.</p>
+        ${[['Visitas completas', 'De casa al hospital y vuelta.', ESC.PLANTILLAS.filter((p) => !p.proc)], ['Procedimientos paso a paso', 'Qué pasa exactamente en cada prueba: la ropa, respirar, el palito, la goma…', ESC.PLANTILLAS.filter((p) => p.proc)]].map(([tt, sub, ps]) => `<h2 class="sec-modelos">${tt}</h2><p class="sub">${sub}</p>
+        <div class="rejilla modelos">${ps.map((p) => {
+          const comunes = ['casa_salir', 'coche_ida', 'llegada', 'espera', 'coche_vuelta', 'casa_llegar', 'desayuno', 'consulta'];
+          const clave = p.pasos.find((k) => !comunes.includes(k)) || 'casa_salir';
+          return `<button class="tarjeta modelo" onclick="ANT.plantilla('${p.id}')"><div class="mini">${ESC.svg(clave, contexto())}</div><span class="modelo-tx"><span class="modelo-ico">${ICO.t(p.i, 22)}</span><b>${p.t}</b></span><small>${p.pasos.length} pasos</small></button>`;
+        }).join('')}</div>`).join('')}`;
+    }
+    const b = borrador;
+    const ctx = contexto(b);
+    const acomps = st.personas.filter((p) => p.papel === 'acomp');
+    return `<div class="fila" style="justify-content:space-between"><h1>Historia</h1><div class="fila">
+        <button class="btn" onclick="ANT.descartar()">Descartar</button>
+        <button class="btn" onclick="ANT.guardarHistoria()">${ICO.h('save', 22)}Guardar</button>
+        <button class="btn pri" onclick="ANT.ver()">▶ Ver la historia</button></div></div>
+      <div class="grupo"><h3>Título</h3><input type="text" value="${esc(b.titulo)}" oninput="ANT.bpon('titulo',this.value)" maxlength="60"></div>
+      <div class="grupo"><h3>¿Dónde?</h3><div class="opc">${HOSP.todos(st).map((h) => `<button class="${ctx.hosp.id === h.id ? 'sel' : ''}" onclick="ANT.bpon('hospId','${h.id}',1)">${st.hospFav.includes(h.id) ? ICO.h('star', 16) + ' ' : ''}${esc(h.nombre)}</button>`).join('')}<button onclick="location.hash='#hospital'">${ICO.h('plus', 16)} Otro hospital</button></div></div>
+      <div class="grupo"><h3>¿Quién acompaña? <small>(puedes elegir varios)</small></h3><div class="opc">${acomps.map((p) => `<button class="${ctx.acomps.some((a) => a.id === p.id) ? 'sel' : ''}" onclick="ANT.bacomp('${p.id}')">${ctx.acomps.some((a) => a.id === p.id) ? '✓ ' : ''}${esc(p.nombre)}</button>`).join('')}<button class="${!ctx.acomps.length ? 'sel' : ''}" onclick="ANT.bacomp('')">Nadie</button></div></div>
+      <h2>Pasos</h2>
+      <div class="pasos">${b.pasos.map((p, i) => {
+        const e = ESC.E[p.e];
+        return `<div class="paso"><div class="num">${i + 1}</div><div class="mini">${ESC.svg(p.e, ctx)}</div>
+          <div><div class="tit">${ICO.t(e.i, 20)} ${esc(e.t)}</div><input type="text" value="${esc(p.txt ?? '')}" placeholder="${esc(e.txt(ctx))}" oninput="ANT.ptxt(${i},this.value)"></div>
+          <div class="acc"><button class="btn peq" ${i === 0 ? 'disabled' : ''} onclick="ANT.mover(${i},-1)" aria-label="Subir">${ICO.h('arrow-up', 20)}</button><button class="btn peq" ${i === b.pasos.length - 1 ? 'disabled' : ''} onclick="ANT.mover(${i},1)" aria-label="Bajar">${ICO.h('arrow-down', 20)}</button><button class="btn peq" onclick="ANT.quitar(${i})">✕</button></div></div>`;
+      }).join('')}</div>
+      <h2>¿Y después?</h2><p class="sub">Lo que viene cuando se acaba. Saberlo ayuda mucho. Puedes elegir varias cosas: salen al final de la historia.</p>
+      <div class="anadir despues">${ESC.DESP.map((d) => `<button class="${b.pasos.some((q) => q.e === d.id) ? 'sel' : ''}" onclick="ANT.despues('${d.id}')"><div>${ICO.h(d.ico, 30)}</div>${d.t}</button>`).join('')}${st.personas.filter((q) => q.papel === 'acomp').map((q) => `<button class="${b.pasos.some((x) => x.e === 'desp_p_' + q.id) ? 'sel' : ''}" onclick="ANT.despues('desp_p_${q.id}')"><div class="desp-cara">${AV.svgSuelto(q, { boca: 'feliz' }, 60, 78)}</div>Con ${esc(q.nombre || 'alguien')}</button>`).join('')}</div>
+      <div class="fila desp-otro"><input type="text" id="desp-otro" maxlength="80" placeholder="Otra cosa: escribe qué viene después"><button class="btn" onclick="ANT.despuesOtro()">${ICO.h('plus', 20)}Añadir</button></div>
+      <h2>Añadir un paso</h2>
+      ${ESC.GRUPOS.map(([tt, ks]) => `<h3 class="anadir-gr">${tt}</h3><div class="anadir">${ks.map((k) => { const e = ESC.E[k]; return `<button onclick="ANT.anadir('${k}')"><div>${ICO.t(e.i, 30)}</div>${esc(e.t)}</button>`; }).join('')}</div>`).join('')}`;
+  };
+
+  V.mis = () => {
+    const infs = window.SINT && SINT.listaInformes ? SINT.listaInformes() : '';
+    if (!st.historias.length) return `<h1>Mis historias</h1><div class="vacio"><div class="mini">${ESC.svg('casa_salir', contexto())}</div><div><b>Aún no hay ninguna historia guardada</b><p class="sub">Crea la primera: eliges qué va a pasar en el médico y ${esc(contexto().prota.nombre)} lo ve paso a paso, de casa a casa.</p><button class="btn pri gordo" onclick="location.hash='#crear'">${ICO.h('plus', 22)}Crear la primera</button></div></div>${infs}`;
+    return `<h1>Mis historias</h1><div class="rejilla">${st.historias.map((h) => {
+      const ctx = contexto(h);
+      return `<div class="tarjeta"><div class="mini">${ESC.svg(h.pasos[Math.min(4, h.pasos.length - 1)].e, ctx)}</div><b>${esc(h.titulo)}</b><small>${esc(ctx.hosp.nombre)} · ${h.pasos.length} pasos</small>
+        <div class="fila" style="margin-top:10px"><button class="btn pri peq" onclick="ANT.ver('${h.id}')">${ICO.h('play', 20)}Ver</button><button class="btn peq" onclick="location.hash='#crear/${h.id}'">${ICO.h('pencil', 20)}Cambiar</button>${window.VIDEO ? (() => { const e = VIDEO.estadoHistoria(h); return `<button class="btn peq" onclick="location.hash='#video/${h.id}'">${ICO.h('clapperboard', 20)}Vídeo${e.listos ? ` · ${e.listos}/${h.pasos.length}` : e.haciendo ? ' · haciéndose' : ''}</button>`; })() : ''}<button class="btn peq" id="bh-${h.id}" onclick="ANT.borrarHistoria('${h.id}')" aria-label="Borrar">${ICO.h('trash-2', 20)}</button></div></div>`;
+    }).join('')}</div>${infs}`;
+  };
+
+  // ---------------- Router ----------------
+  let editando = null;
+  function pintar() {
+    const [v, arg] = (location.hash.slice(1) || 'inicio').split('/');
+    editando = v === 'editar' ? arg : null;
+    if (v !== 'crear') borrador = v === 'crear' ? borrador : borrador;
+    $('#app').innerHTML = (V[v] || V.inicio)(arg);
+    if (v === 'editar') encuadrarCara($('#pruebaCara'));
+    altoCab();
+    window.PAC && PAC.pintado(v);
+    document.querySelectorAll('#nav a').forEach((a) => a.classList.toggle('activo', a.dataset.v === v || (v === 'editar' && a.dataset.v === 'personajes')));
+    const nav = $('#nav'); nav.classList.remove('mas-abierto');
+    nav.querySelector('.mas').classList.toggle('activo', ['personajes', 'editar', 'coche', 'hospital', 'fotos', 'quienes', 'eleven', 'privacidad', 'ficha', 'pol', 'protege'].includes(v));
+  }
+  // Alto de la cabecera fija: el avatar del editor se pega justo debajo.
+  function altoCab() { const h = document.querySelector('header'); if (h) document.documentElement.style.setProperty('--alto-cab', (getComputedStyle(h).position === 'sticky' ? h.offsetHeight : 0) + 'px'); }
+  addEventListener('resize', altoCab);
+  function repintar() { const y = scrollY; pintar(); scrollTo(0, y); }
+  addEventListener('hashchange', () => { pintar(); scrollTo(0, 0); });
+  document.querySelectorAll('#nav [data-i]').forEach((a) => a.insertAdjacentHTML('afterbegin', ICO.h(a.dataset.i, 20)));
+
+  // ---------------- Reproductor ----------------
+  const R = { h: null, i: 0, t: null, inicio: 0, pausa: false };
+  function abrir(h) {
+    window.CUENTA && CUENTA.evento('historia-vista');
+    R.h = h; R.i = 0; R.pausa = !st.ajustes.auto;
+    $('#rep').classList.add('abierto');
+    document.documentElement.requestFullscreen?.().catch(() => {});
+    paso();
+  }
+  function cerrar() {
+    clearInterval(R.t); $('#rep').classList.remove('abierto'); $('#rep').innerHTML = '';
+    if (document.fullscreenElement) document.exitFullscreen?.();
+  }
+  // si se sale de pantalla completa (Esc, gesto del sistema) con el reproductor abierto, se cierra: nunca queda pillado
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && $('#rep').classList.contains('abierto')) cerrar(); });
+  function paso() {
+    clearInterval(R.t);
+    const h = R.h, ctx = contexto(h);
+    const rep = $('#rep');
+    if (R.i >= h.pasos.length) {
+      rep.innerHTML = `<button class="cerrar" aria-label="Cerrar" onclick="ANT.cerrar()">${ICO.h('x', 28)}</button><div class="escenario fin"><div class="estrella">${ICO.h('star', 150)}</div>${ctx.prota.sinNombre ? '¡Muy bien!' : `¡Muy bien, ${esc(ctx.prota.nombre)}!`}<div class="mandos"><button onclick="ANT.ir(0)" aria-label="Otra vez">${ICO.h('rotate-ccw', 34)}</button><button class="grande" onclick="ANT.cerrar()" aria-label="Terminar">${ICO.h('check', 38)}</button></div></div>`;
+      return;
+    }
+    const p = h.pasos[R.i], e = ESC.E[p.e];
+    rep.innerHTML = `<button class="cerrar" aria-label="Cerrar" onclick="ANT.cerrar()">${ICO.h('x', 28)}</button>
+      <div class="escenario">${ESC.svg(p.e, ctx)}</div>
+      <div class="rotulo">${localStorage.getItem('anticipa.picto') ? `<img class="picto-rot" src="img/arasaac/${p.e === 'oidos' ? 'oidos_exp' : p.e}.png" alt="" onerror="this.remove()">` : ''}${esc(p.txt || e.txt(ctx))}</div>
+      <div class="pie"><div class="tira">${h.pasos.map((q, j) => `<div class="${j < R.i ? 'hecho' : j === R.i ? 'ahora' : ''}" onclick="ANT.ir(${j})">${localStorage.getItem('anticipa.picto') ? `<img class="picto" src="img/arasaac/${q.e === 'oidos' ? 'oidos_exp' : q.e}.png" alt="" onerror="this.outerHTML=ICO.t('${ESC.E[q.e].i}',30)">` : ICO.t(ESC.E[q.e].i, 30)}</div>`).join('')}</div>
+      <div class="mandos"><button onclick="ANT.ir(${R.i - 1})" ${R.i === 0 ? 'disabled style="opacity:.3"' : ''}>${ICO.h('chevron-left', 34)}</button><button class="grande" id="bpausa" onclick="ANT.pausa()">${ICO.h(R.pausa ? 'play' : 'pause', 34)}</button><button onclick="ANT.ir(${R.i + 1})" aria-label="Siguiente">${ICO.h('chevron-right', 34)}</button></div></div>
+      <div class="barra"><i id="progreso"></i></div>`;
+    if (window.VIDEO) VIDEO.enEscena(h, R.i, rep.querySelector('.escenario'));
+    R.inicio = Date.now(); R.trans = 0;
+    R.t = setInterval(() => {
+      if (R.pausa) { R.inicio = Date.now() - R.trans; return; }
+      R.trans = Date.now() - R.inicio;
+      const f = Math.min(1, R.trans / (st.ajustes.seg * 1000));
+      const b = $('#progreso'); if (b) b.style.width = f * 100 + '%';
+      if (f >= 1) { R.i++; paso(); }
+    }, 100);
+  }
+
+  // ---------------- Acciones ----------------
+  window.ANT = {
+    pon(campo, v, sinRepintar) {
+      const p = persona(editando); if (!p) return;
+      p[campo] = v;
+      // al pasar a «Mayor»: unas arruguitas y canas (se pueden cambiar después)
+      const CANAS = ['#77736e', '#9a9a9a', '#c7c4bd', '#ececec'];
+      if (campo === 'colorPelo') delete p.colorAntes; // lo eligió a mano: se respeta
+      if (campo === 'edad' && v === 'mayor') { if (!p.arrugas) p.arrugas = 'pocas'; if (!CANAS.includes(p.colorPelo) && p.pelo !== 'hiyab') { p.colorAntes = p.colorPelo; p.colorPelo = '#c7c4bd'; } }
+      // al volver a una edad más joven: fuera arrugas (solo adultos y mayores) y vuelve el color de pelo de antes
+      if (campo === 'edad' && v !== 'mayor') { if (v !== 'adulto') p.arrugas = ''; if (p.colorAntes && CANAS.includes(p.colorPelo)) p.colorPelo = p.colorAntes; delete p.colorAntes; if (v === 'pequeno' || v === 'nino') { p.barba = ''; p.bigote = ''; } }
+      guardar();
+      if (sinRepintar) { $('#vista').innerHTML = AV.svgSuelto(p, { boca: 'sonrisa' }, 320, 420); return; }
+      repintar();
+    },
+    ponMed(k, v) { const p = persona(editando); if (!p) return; p.med = p.med || {}; p.med[k] = v.slice(0, 400); guardar(); },
+    falta(k) { const p = persona(editando); p.falta = p.falta || {}; p.falta[k] = !p.falta[k]; guardar(); repintar(); },
+    acc(k) { const p = persona(editando); p.acc = p.acc || {}; p.acc[k] = !p.acc[k]; guardar(); repintar(); },
+    cara(b) { const p = persona(editando); $('#vista').innerHTML = AV.svgSuelto(p, { boca: b }, 320, 420); const pc = $('#pruebaCara'); if (pc) { pc.innerHTML = AV.svgSuelto(p, { boca: b }, 160, 210); encuadrarCara(pc); } document.querySelectorAll('[data-exp]').forEach(x => x.classList.toggle('sel', x.dataset.exp === b)); },
+    azar() { const p = persona(editando); Object.assign(p, AV.azar({ edad: p.edad, sexo: p.sexo, nombre: p.nombre, papel: p.papel, id: p.id })); if (p.papel === 'med') { p.superior = 'bata'; p.acc.fonendo = true; } if (p.papel === 'enf') p.superior = 'pijama'; guardar(); repintar(); },
+    nuevo(papel) {
+      const p = { ...AV.azar({ edad: papel === 'prota' ? 'nino' : 'mayor' }), id: uid(), papel, nombre: papel === 'prota' ? '' : 'Abuela' };
+      st.personas.push(p); guardar(); location.hash = '#editar/' + p.id;
+    },
+    hazProta(id) { st.protaId = id; guardar(); repintar(); },
+    hazAcomp(id) { st.acompIds = st.acompIds.includes(id) ? st.acompIds.filter((x) => x !== id) : [...st.acompIds, id]; guardar(); repintar(); },
+    borrarPersona(id) {
+      const b = $('#borrarP');
+      if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = '¿Seguro? Toca otra vez'; b.classList.add('acento'); return; }
+      st.personas = st.personas.filter((p) => p.id !== id);
+      st.acompIds = st.acompIds.filter((x) => x !== id);
+      st.historias.forEach((h) => { if (Array.isArray(h.acompIds)) h.acompIds = h.acompIds.filter((x) => x !== id); });
+      guardar(); location.hash = '#personajes';
+    },
+    coche(k, v) { st.coche[k] = v; if (k === 'tipo' && v === 'taxi') st.coche.color = '#ffffff'; guardar(); repintar(); },
+    hosp(id) { st.hospId = id; guardar(); repintar(); },
+    hospFav(id) { st.hospFav = st.hospFav.includes(id) ? st.hospFav.filter((x) => x !== id) : [...st.hospFav, id]; guardar(); repintar(); },
+    hospQuitar(id) {
+      const b = $('#hq-' + id), propio = st.hospPropios.some((x) => x.id === id);
+      if (propio && b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = '¿Seguro? Toca otra vez'; b.classList.add('acento'); return; }
+      if (propio) st.hospPropios = st.hospPropios.filter((x) => x.id !== id); // los suyos se borran
+      else if (!st.hospOcultos.includes(id)) st.hospOcultos.push(id); // los de la app solo se esconden: se pueden recuperar
+      st.hospFav = st.hospFav.filter((x) => x !== id);
+      if (st.hospId === id) { const l = HOSP.todos(st); st.hospId = l.length ? l[0].id : 'centrosalud'; }
+      guardar(); repintar();
+    },
+    hospRecuperar(id) { st.hospOcultos = st.hospOcultos.filter((x) => x !== id); guardar(); repintar(); },
+    nh(k, v, rp) { nh[k] = v; if (rp) repintar(); },
+    hospNuevo() {
+      const nombre = (nh.nombre || '').trim();
+      if (!nombre) { const i = $('#nh-nombre'); i.focus(); i.placeholder = 'Escribe el nombre del hospital'; i.style.borderColor = '#e94f37'; return; }
+      const h = { id: 'h' + uid(), nombre, ciudad: (nh.ciudad || '').trim(), estilo: nh.estilo, color: nh.color };
+      st.hospPropios.push(h); st.hospId = h.id; guardar();
+      nh = { nombre: '', ciudad: '', estilo: 'bloque', color: '#f7f7f2' }; repintar(); scrollTo(0, 0);
+    },
+    plantilla(id) {
+      const p = ESC.PLANTILLAS.find((x) => x.id === id);
+      borrador = { id: null, titulo: p.id === 'libre' ? T('Mi historia') : (window.I18N && I18N.lang() !== 'es' ? `${T(p.t)} · ${hosp(st.hospId).nombre}` : `${p.t} en el ${hosp(st.hospId).nombre}`), hospId: st.hospId, acompIds: [...st.acompIds], pasos: p.pasos.map((e) => ({ e, txt: null })) };
+      repintar();
+    },
+    bacomp(id) {
+      const ids = contexto(borrador).acomps.map((a) => a.id);
+      borrador.acompIds = id === '' ? [] : ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id];
+      repintar();
+    },
+    bpon(k, v, rp) { borrador[k] = v; if (rp) repintar(); },
+    ptxt(i, v) { borrador.pasos[i].txt = v || null; },
+    mover(i, d) { const a = borrador.pasos; [a[i], a[i + d]] = [a[i + d], a[i]]; repintar(); },
+    quitar(i) { borrador.pasos.splice(i, 1); repintar(); },
+    anadir(e) { borrador.pasos.push({ e, txt: null }); repintar(); setTimeout(() => scrollTo(0, document.body.scrollHeight), 50); },
+    despues(e) { const i = borrador.pasos.findIndex((q) => q.e === e); if (i >= 0) borrador.pasos.splice(i, 1); else borrador.pasos.push({ e, txt: null }); repintar(); },
+    despuesOtro() { const c = $('#desp-otro'), v = (c.value || '').trim(); if (!v) { c.focus(); return; } borrador.pasos.push({ e: 'desp_premio', txt: /^despu[eé]s/i.test(v) ? v : 'Después, ' + v.charAt(0).toLowerCase() + v.slice(1) + (/[.!?]$/.test(v) ? '' : '.') }); repintar(); },
+    descartar() { borrador = null; location.hash = '#crear'; repintar(); },
+    guardarHistoria() {
+      window.CUENTA && CUENTA.evento('historia-guardada');
+      if (!borrador.id) { borrador.id = uid(); st.historias.unshift(borrador); }
+      else st.historias = st.historias.map((h) => (h.id === borrador.id ? borrador : h));
+      guardar(); const id = borrador.id; borrador = null; location.hash = '#mis';
+      return id;
+    },
+    borrarHistoria(id) {
+      const b = $('#bh-' + id);
+      if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = '¿Seguro?'; b.classList.add('acento'); return; }
+      st.historias = st.historias.filter((h) => h.id !== id); guardar(); repintar();
+    },
+    ver(id) {
+      const h = id ? st.historias.find((x) => x.id === id) : borrador;
+      if (!h || !h.pasos.length) return;
+      abrir(JSON.parse(JSON.stringify(h)));
+    },
+    ir(i) { R.i = Math.max(0, i); paso(); },
+    pausa() { R.pausa = !R.pausa; const b = $('#bpausa'); if (b) b.innerHTML = ICO.h(R.pausa ? 'play' : 'pause', 34); },
+    cerrar,
+  };
+  addEventListener('keydown', (e) => {
+    if (!$('#rep').classList.contains('abierto')) return;
+    if (e.key === 'ArrowRight') ANT.ir(R.i + 1);
+    if (e.key === 'ArrowLeft') ANT.ir(R.i - 1);
+    if (e.key === ' ') { e.preventDefault(); ANT.pausa(); }
+    if (e.key === 'Escape') cerrar();
+  });
+  Object.assign(V, window.ANT_VISTAS || {});
+  window.ANTCORE = { V, st, guardar, persona, contexto, esc, repintar: () => repintar(), pintar: () => pintar() };
+  pintar();
+  if (window.FOTOS) FOTOS.cargar().then(() => repintar());
+})();
