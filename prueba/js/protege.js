@@ -123,11 +123,55 @@
     `${triste ? '' : Tr('translate', '0 0;0 -4;0 0', 0.6)}</g></g>`;
   const sombraP = (x, k = 1.25, col = '#90a4ae') => `<g transform="translate(${x},440) scale(${k})" fill="${col}"><circle cx="0" cy="-232" r="34"/><path d="M -46 -190 q 46 -22 92 0 l 10 120 q 2 14 -12 14 l -8 0 l -6 70 q -2 8 -10 8 l -40 0 q -8 0 -10 -8 l -6 -70 l -8 0 q -14 0 -12 -14 Z"/></g>`;
   const ic = (n, x, y, col, t = 90, anim = Tr('scale', '0.92;1.08;0.92', 1.4)) => en(x, y, ICO.en(n, 0, 0, t, col, '#ffffff'), anim);
+  // Nube puede ser también gatito, hámster o pajarito: mismo blanco con manchas, mismo sitio y mismos gestos (contento se mueve; triste se queda quieto)
+  const bicho = (x, k, triste, dentro) => `<g transform="translate(${x},440) scale(${k})"><g stroke="#90a4ae" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${dentro}${triste ? '' : Tr('translate', '0 0;0 -4;0 0', 0.6)}</g></g>`;
+  const collar = (d) => `<path d="${d}" stroke="#e53935" stroke-width="7" fill="none"/>`;
+  const gato = (x, triste, k = 1.2) => bicho(x, k, triste,
+    `<g transform="translate(-40,-44)"><g><path d="M 0 0 q ${triste ? '-24 6 -28 34' : '-30 -6 -20 -52 q 4 -12 14 -6'}" stroke="#90a4ae" stroke-width="13" fill="none"/><path d="M 0 0 q ${triste ? '-24 6 -28 34' : '-30 -6 -20 -52 q 4 -12 14 -6'}" stroke="#fff" stroke-width="9" fill="none"/>${triste ? '' : Tr('rotate', '-8;8;-8', 1.1)}</g></g>` +
+    `<rect x="-26" y="-26" width="12" height="26" rx="6" fill="#eceff1"/><rect x="22" y="-26" width="12" height="26" rx="6" fill="#eceff1"/>` +
+    `<ellipse cx="0" cy="-40" rx="44" ry="22" fill="#fff"/><ellipse cx="-10" cy="-52" rx="16" ry="8" fill="#cfd8dc" stroke="none"/>` +
+    `<rect x="-38" y="-28" width="13" height="28" rx="6.5" fill="#fff"/><rect x="10" y="-28" width="13" height="28" rx="6.5" fill="#fff"/>` +
+    `<g transform="translate(38,-70)"><g><path d="M -22 -8 L ${triste ? '-30 -30' : '-20 -40'} L -2 -22 Z" fill="#cfd8dc"/><path d="M 2 -22 L ${triste ? '30 -30' : '20 -40'} L 22 -8 Z" fill="#fff"/><path d="M 6 -22 L ${triste ? '25 -27' : '18 -33'} L 18 -13 Z" fill="#f8bbd0" stroke="none"/>` +
+    `<circle r="24" fill="#fff"/><ellipse cx="-12" cy="-12" rx="11" ry="9" fill="#cfd8dc" stroke="none"/>` +
+    `<ellipse cx="-7" cy="-3" rx="3.6" ry="5.2" fill="#263238" stroke="none"/><ellipse cx="11" cy="-3" rx="3.6" ry="5.2" fill="#263238" stroke="none"/><circle cx="-6" cy="-5" r="1.2" fill="#fff" stroke="none"/><circle cx="12" cy="-5" r="1.2" fill="#fff" stroke="none"/>` +
+    `<path d="M -1 5 h 6 l -3 4 Z" fill="#f48fb1" stroke="#e57399" stroke-width="1"/>` +
+    (triste ? `<path d="M -5 15 q 7 -5 14 0" stroke="#263238" stroke-width="2.2" fill="none"/><path d="M -13 -12 l 9 3 M 17 -12 l -9 3" stroke="#607d8b" stroke-width="2.2"/>` : `<path d="M 2 9 q -4 7 -9 2 M 2 9 q 4 7 9 2" stroke="#263238" stroke-width="2.2" fill="none"/>`) +
+    `<path d="M -14 6 l -20 -4 M -14 10 l -20 4 M 18 6 l 20 -4 M 18 10 l 20 4" stroke="#90a4ae" stroke-width="1.5"/>${triste ? '' : Tr('rotate', '-4 0 20;4 0 20;-4 0 20', 1.2)}</g></g>` +
+    collar('M 20 -54 q 10 12 28 8') + `<circle cx="34" cy="-42" r="5" fill="#ffca28" stroke="#b8860b" stroke-width="1.2"/>`);
+  const hamster = (x, triste, k = 1.1) => bicho(x, k, triste,
+    `<circle cx="-4" cy="-70" r="10" fill="#f3d9b1"/><circle cx="-4" cy="-70" r="5" fill="#f8bbd0" stroke="none"/>` +
+    `<ellipse cx="0" cy="-38" rx="42" ry="38" fill="#fff"/><path d="M -40 -44 q 6 -34 44 -32 q -6 30 -44 32 Z" fill="#f3d9b1" stroke="none"/>` +
+    `<circle cx="22" cy="-72" r="10" fill="#fff"/><circle cx="22" cy="-72" r="5" fill="#f8bbd0" stroke="none"/>` +
+    `<ellipse cx="26" cy="-28" rx="15" ry="11" fill="#ffe7d6" stroke="none"/>` +
+    `<circle cx="20" cy="-48" r="5" fill="#263238" stroke="none"/><circle cx="21.6" cy="-49.6" r="1.6" fill="#fff" stroke="none"/><circle cx="-2" cy="-48" r="4" fill="#263238" stroke="none"/>` +
+    `<ellipse cx="36" cy="-38" rx="4" ry="3" fill="#f48fb1" stroke="#e57399" stroke-width="1"/>` +
+    (triste ? `<path d="M 26 -26 q 6 -4 12 0" stroke="#263238" stroke-width="2.2" fill="none"/><path d="M 12 -58 l 12 4" stroke="#8d6e63" stroke-width="2.2"/>` : `<path d="M 28 -31 q 5 6 11 1" stroke="#263238" stroke-width="2.2" fill="none"/>`) +
+    `<path d="M 40 -36 l 18 -5 M 40 -32 l 18 3" stroke="#90a4ae" stroke-width="1.5"/>` +
+    `<ellipse cx="14" cy="-16" rx="8" ry="6" fill="#ffe7d6"/><ellipse cx="34" cy="-18" rx="7" ry="5" fill="#ffe7d6"/><ellipse cx="-20" cy="-2" rx="13" ry="5" fill="#ffe7d6"/><ellipse cx="16" cy="-2" rx="13" ry="5" fill="#ffe7d6"/>`);
+  const pajarito = (x, triste, k = 1.1) => bicho(x, k, triste,
+    `<path d="M -10 -14 v 14 m -7 0 h 14 M 10 -14 v 14 m -7 0 h 14" stroke="#fb8c00" stroke-width="3.5" fill="none"/>` +
+    `<path d="M -24 -44 l -36 ${triste ? '4' : '-16'} l 10 22 Z" fill="#cfd8dc"/>` +
+    `<ellipse cx="0" cy="-40" rx="32" ry="28" fill="#fff"/>` +
+    `<g transform="translate(-6,-40)"><g><ellipse cx="-4" cy="2" rx="19" ry="12" fill="#cfd8dc" transform="rotate(18)"/>${triste ? '' : Tr('rotate', '0;-22;0', 0.5)}</g></g>` +
+    `<g transform="translate(${triste ? '24,-58' : '24,-68'})"><g><circle r="19" fill="#fff"/><path d="M -8 -17 q 2 -12 10 -10 q -2 6 2 10" fill="#cfd8dc"/>` +
+    `<path d="M 16 ${triste ? 2 : -4} l 18 ${triste ? 9 : 5} l -18 6 Z" fill="#ffa726" stroke="#ef6c00" stroke-width="1.5"/>` +
+    `<circle cx="6" cy="-4" r="4" fill="#263238" stroke="none"/><circle cx="7.3" cy="-5.3" r="1.3" fill="#fff" stroke="none"/><circle cx="4" cy="6" r="4.5" fill="#f8bbd0" stroke="none" opacity=".8"/>` +
+    (triste ? `<path d="M -1 -12 l 11 4" stroke="#607d8b" stroke-width="2.2"/>` : '') + `${triste ? '' : Tr('rotate', '-6 0 16;6 0 16;-6 0 16', 0.8)}</g></g>` +
+    collar(triste ? 'M 8 -46 q 10 8 24 2' : 'M 8 -56 q 10 8 24 2'));
+  // lo que cambia en el texto según el animal (Nube va siempre en masculino: perrito, gatito, hámster, pajarito)
+  const ANIMAL = {
+    perro: { n: 1, dib: perro, nom: 'perrito', como: 'Es blanco, suave y lleva un collar rojo.', broma: 'un gato', carino: 'le lame la mano', cerca: 'se sienta a su lado', duerme: 'se duerme a los pies de', abraza: 'abraza' },
+    gato: { n: 2, dib: gato, nom: 'gatito', como: 'Es blanco, suave y lleva un collar rojo.', broma: 'un perro', carino: 'se frota contra su pierna', cerca: 'se sienta a su lado', duerme: 'se duerme a los pies de', abraza: 'abraza' },
+    hamster: { n: 3, dib: hamster, nom: 'hámster', como: 'Es blanco, suave y muy pequeño.', broma: 'un elefante', carino: 'le hace cosquillas en la mano', cerca: 'se queda muy cerca', duerme: 'se duerme al lado de', abraza: 'acaricia' },
+    pajaro: { n: 4, dib: pajarito, nom: 'pajarito', como: 'Es blanco, suave y lleva un lazo rojo.', broma: 'un pez', carino: 'le canta bajito', cerca: 'se posa a su lado', duerme: 'se duerme al lado de', abraza: 'acaricia' },
+  };
+  const an = (r) => Object.values(ANIMAL).find((a) => a.n === ((r && r.ANIMAL) || [])[0]) || ANIMAL.perro;
+  const mascotaSuelta = (a, h = 150) => `<svg viewBox="-80 -112 170 124" height="${h}" class="cq-mascota">${a.dib(0, false, 1).replace('translate(0,440)', 'translate(0,0)')}</svg>`;
   // o: { osc (página triste: se apaga un poco la luz), det (detrás de los personajes), del (delante), px, perro:false }
   const mano = (r) => { const q = AV.geometria(pj(r), {}); return [q.tw + q.armL * 0.62, q.shY + q.armL * 0.12]; };
   const escena = (r, fondo, cara, o = {}) => { const px = o.px || 250, feliz = !o.osc && !o.suave;
     return `<svg viewBox="0 0 800 500" class="escena cuento">${DEFS}${FONDO[fondo]()}${o.osc || o.suave ? `<rect width="800" height="500" fill="#3d4a5c" opacity="${o.osc ? 0.3 : 0.13}"/>` : ''}${o.det || ''}` +
-      (o.sinPj ? '' : `<g transform="translate(${px},440) scale(${o.pjK || 1.25})"><g>${AV.dibujar(pj(r), { boca: cara, alcanza: o.mano ? { der: { to: mano(r) } } : undefined })}${o.mano ? `<g transform="translate(${mano(r)[0]},${mano(r)[1]})">${o.mano}</g>` : ''}${feliz ? Tr('translate', '0 0;0 -5;0 0', 1.2) : ''}</g></g>`) + `${o.del || ''}${o.perro === false ? '' : perro(Math.max(86, px + (o.perroX || (o.osc ? -118 : 130))), !!o.osc, o.perroK)}</svg>`; };
+      (o.sinPj ? '' : `<g transform="translate(${px},440) scale(${o.pjK || 1.25})"><g>${AV.dibujar(pj(r), { boca: cara, alcanza: o.mano ? { der: { to: mano(r) } } : undefined })}${o.mano ? `<g transform="translate(${mano(r)[0]},${mano(r)[1]})">${o.mano}</g>` : ''}${feliz ? Tr('translate', '0 0;0 -5;0 0', 1.2) : ''}</g></g>`) + `${o.del || ''}${o.perro === false ? '' : an(r).dib(Math.max(86, px + (o.perroX || (o.osc ? -118 : 130))), !!o.osc, o.perroK)}</svg>`; };
   const SN = [{ n: 1, t: 'Sí', ico: 'check' }, { n: 2, t: 'No', ico: 'x' }];
   const pag = (ref, fondo, cara, o, texto, pregunta) => ({ ref, t: 'El cuento', ops: SN, cls: 'cq-2', escena: (ctx, r) => escena(r, fondo, cara, o), pregunta, cuento: () => texto(CUAD.run().r) });
   const RIESGO = ['C_GRITOS', 'C_PEGAN', 'C_SOLA', 'C_FEAS', 'C_TOCAN', 'C_FOTOS', 'C_SECRETO', 'C_COLE'];
@@ -145,42 +189,46 @@
   const KC = 'saac.cuento';
   const enCuento = () => sessionStorage.getItem(KC) === '1';
   const botonCuento = () => (enCuento() && window.PAC && PAC.activo() ? '' : `<span class="pr-cuento-op no-paciente"><button class="btn pri gordo" onclick="PROT.cuento()">${ICO.h('book-open', 26)}Pantalla de cuento</button><span>Deja solo el cuento, a pantalla completa y sin menús. Después, que elija personaje. Para salir, mantén pulsado el candado.</span></span>`);
+  // nombres del cuento: no se traducen y van como hueco en las frases. «Leo» solo dentro del cuento, para no confundirlo con el verbo («Leo las letras»)
+  window.I18N_NOMBRES = () => { const r = window.CUAD && CUAD.run(); return r && r.id === 'pr_cuento' ? ['Lúa', 'Nube', 'Leo'] : ['Lúa', 'Nube']; };
   const CUENTO = [
-    { ref: 'PJ', t: '¿Quién quieres que salga en el cuento?', rapidas: [], cls: 'cq-2', sub: () => botonCuento(),
+    { ref: 'PJ', t: '¿Quién quieres que salga en el cuento?', rapidas: [], cls: 'cq-2 cq-elige', sub: () => botonCuento(),
       ops: [{ n: 1, t: 'Lúa', dib: () => AV.svgSuelto(PJ[1], { boca: 'sonrisa' }, 150, 190) }, { n: 2, t: 'Leo', dib: () => AV.svgSuelto(PJ[2], { boca: 'sonrisa' }, 150, 190) }] },
+    { ref: 'ANIMAL', t: '¿Qué animal quieres que sea Nube?', rapidas: [], cls: 'cq-4 cq-elige',
+      ops: Object.values(ANIMAL).map((a) => ({ n: a.n, t: a.nom[0].toUpperCase() + a.nom.slice(1), dib: () => mascotaSuelta(a) })) },
     { ref: 'PORTADA', tipo: 'info', t: '', rapidas: [], cls: 'cq-portada',
       dib: (ctx, r) => escena(r, 'parque', 'feliz', { px: 300, perroX: 190, perroK: 1.5, pjK: 1.45 }),
-      html: (ctx, r) => `<p class="cq-titulo">Los secretos de Nube</p><p class="cq-grande">Un cuento de ${pj(r).nombre} y su perrito Nube</p>` },
+      html: (ctx, r) => `<p class="cq-titulo">Los secretos de Nube</p><p class="cq-grande">Un cuento de ${pj(r).nombre} y su ${an(r).nom} Nube</p>` },
     { ref: 'PRES_PJ', tipo: 'info', t: '', rapidas: [], cls: 'cq-portada',
       dib: (ctx, r) => escena(r, 'parque', 'feliz', { px: 400, pjK: 1.6, perro: false }),
       html: (ctx, r) => `<p class="cq-titulo">${g(r, 'Esta', 'Este')} es ${pj(r).nombre}</p><p class="cq-grande">Le gusta jugar, reír y contar cosas.</p>` },
     { ref: 'PRES_NUBE', tipo: 'info', t: '', rapidas: [], cls: 'cq-portada',
       dib: (ctx, r) => escena(r, 'parque', 'feliz', { sinPj: true, px: 270, perroK: 2.4 }),
-      html: (ctx, r) => `<p class="cq-titulo">Este es Nube</p><p class="cq-grande">Es el perrito de ${pj(r).nombre}. Es blanco, suave y lleva un collar rojo. Escucha muy bien.</p>` },
+      html: (ctx, r) => `<p class="cq-titulo">Este es Nube</p><p class="cq-grande">Es el ${an(r).nom} de ${pj(r).nombre}. ${an(r).como} Escucha muy bien.</p>` },
     { ref: 'REGLAS', tipo: 'info', t: 'Antes de empezar', rapidas: [],
-      html: (ctx, r) => `<p class="cq-grande">Este es el cuento de ${pj(r).nombre} y su perrito Nube. Después de cada página puedes tocar un botón.</p><ul class="cq-reglas"><li>${ICO.h('circle-check', 40)}<b>Cuento la verdad.</b></li><li>${ICO.h('circle-help', 40)}<b>Si no lo entiendo, pregunto.</b></li><li>${ICO.h('hand', 40)}<b>Si no lo sé, toco «No lo sé».</b></li></ul><p>No hay respuestas buenas ni malas. Puedes parar cuando quieras.</p><p>Lo que toques lo verá después la persona mayor que está contigo, para poder ayudarte.</p>` },
+      html: (ctx, r) => `<p class="cq-grande">Este es el cuento de ${pj(r).nombre} y su ${an(r).nom} Nube. Después de cada página puedes tocar un botón.</p><ul class="cq-reglas"><li>${ICO.h('circle-check', 40)}<b>Cuento la verdad.</b></li><li>${ICO.h('circle-help', 40)}<b>Si no lo entiendo, pregunto.</b></li><li>${ICO.h('hand', 40)}<b>Si no lo sé, toco «No lo sé».</b></li></ul><p>No hay respuestas buenas ni malas. Puedes parar cuando quieras.</p><p>Lo que toques lo verá después la persona mayor que está contigo, para poder ayudarte.</p>` },
     pag('C_PERRO', 'parque', 'feliz', {}, (r) => `${pj(r).nombre} y Nube van juntos a todas partes. ${pj(r).nombre} le cuenta a Nube todos sus secretos.`, '¿A ti te gustan los animales?'),
     pag('P_NOSE', 'salon', 'sonrisa', { px: 240 }, (r) => `Nube tiene un hermano que vive muy lejos.`, '¿Tú sabes cómo se llama el hermano de Nube?'),
     pag('C_HELADO', 'parque', 'feliz', { mano: helado, det: carrito(600) }, (r) => `El primer secreto es fácil: «Nube, mi helado favorito es el de fresa».`, '¿A ti te gustan los helados?'),
-    pag('C_PELOTA', 'parque', 'feliz', { px: 200, perroX: 360, del: pelota }, (r) => `«Y lo que más me gusta es jugar contigo a la pelota en el parque».`, '¿A ti te gusta jugar a la pelota?'),
-    pag('P_VERDAD', 'parque', 'feliz', { px: 240 }, (r) => `${pj(r).nombre} se ríe y le gasta una broma: «Nube, tú eres un gato».`, '¿Es verdad que Nube es un gato?'),
+    pag('C_PELOTA', 'parque', 'feliz', { px: 200, perroX: 360, del: pelota }, (r) => `«Y lo que más me gusta es jugar a la pelota en el parque contigo».`, '¿A ti te gusta jugar a la pelota?'),
+    pag('P_VERDAD', 'parque', 'feliz', { px: 240 }, (r) => `${pj(r).nombre} se ríe y le gasta una broma: «Nube, tú eres ${an(r).broma}».`, (r) => `¿Es verdad que Nube es ${an(r).broma}?`),
     pag('S_TRISTE', 'parque', 'tranquila', { suave: true }, (r) => `Hay secretos que pesan más. Algunos días ${pj(r).nombre} está triste o tiene miedo, y Nube lo nota. A todo el mundo le pasa.`, '¿A ti te pasa a veces?'),
     pag('C_COLE', 'cole', 'triste', { osc: true, px: 180, del: sombraP(420, 1.0, '#b0bec5') + sombraP(500, 1.0) + sombraP(580, 1.0, '#b0bec5') }, (r) => `${pj(r).nombre} se lo cuenta bajito: «Nube, en el cole, o por el móvil, otros niños se meten conmigo. Me insultan, me pegan o me dejan ${g(r, 'sola', 'solo')}».`, '¿A ti te pasa algo parecido?'),
-    pag('C_CUMPLE', 'fiesta', 'feliz', { px: 220, perroX: 120, del: tarta }, (r) => `Nube le lame la mano. ${pj(r).nombre} se acuerda de algo bonito: «En mi cumpleaños soplé las velas y pedí un deseo».`, '¿A ti te gustan los cumpleaños?'),
+    pag('C_CUMPLE', 'fiesta', 'feliz', { px: 220, perroX: 120, del: tarta }, (r) => `Nube ${an(r).carino}. ${pj(r).nombre} se acuerda de algo bonito: «En mi cumpleaños soplé las velas y pedí un deseo».`, '¿A ti te gustan los cumpleaños?'),
     pag('S_MAYORES', 'salon', 'tranquila', { suave: true, px: 220, del: sombraP(560, 1.25, '#b0bec5') }, (r) => `«Nube, a veces las personas mayores están cansadas o enfadadas. Yo lo noto».`, '¿Tú lo has notado alguna vez?'),
     pag('C_GRITOS', 'salon', 'triste', { osc: true, px: 200, del: sombraP(540) + sombraP(660, 1.15, '#b0bec5') + ic('megafono', 600, 110, '#e53935') }, (r) => `«En mi casa a veces hay muchos gritos y peleas. Me pongo muy triste».`, '¿En tu casa pasa algo parecido?'),
     pag('C_FEAS', 'salon', 'triste', { osc: true, px: 200, del: sombraP(560) + ic('message-circle', 440, 150, '#e67e22', 80) }, (r) => `«Y a veces me dicen cosas feas: que soy ${g(r, 'tonta', 'tonto')}, que no me quieren, que todo es culpa mía».`, '¿A ti te dicen cosas así?'),
     pag('C_PLAYA', 'playa', 'feliz', { px: 220, perroX: 120, del: castillo(480) }, (r) => `Nube se acerca más. ${pj(r).nombre} le cuenta otro secreto bonito: «En verano fuimos a la playa. Salté las olas e hice un castillo de arena».`, '¿A ti te gusta bañarte?'),
-    pag('S_AYUDA', 'salon', 'tranquila', { suave: true, px: 240, perroX: 110, del: corazones(330, 250) }, (r) => `Cuando ${pj(r).nombre} está triste, Nube se sienta a su lado. Contárselo a Nube le ayuda un poco.`, '¿A ti te ayuda alguien cuando estás triste?'),
+    pag('S_AYUDA', 'salon', 'tranquila', { suave: true, px: 240, perroX: 110, del: corazones(330, 250) }, (r) => `Cuando ${pj(r).nombre} está triste, Nube ${an(r).cerca}. Contárselo a Nube le ayuda un poco.`, '¿A ti te ayuda alguien cuando estás triste?'),
     pag('C_SOLA', 'cocina', 'triste', { osc: true, px: 240, del: `<ellipse cx="430" cy="326" rx="44" ry="10" fill="#fff" stroke="#b0bec5" stroke-width="3"/>` + ic('casa-sola', 400, 120, '#607d8b', 80) }, (r) => `«Nube, muchas veces estoy ${g(r, 'sola', 'solo')} en casa mucho rato. A veces no hay comida, o nadie me cuida cuando estoy ${g(r, 'mala', 'malo')}».`, '¿A ti te pasa algo parecido?'),
     pag('C_PEGAN', 'salon', 'llora', { osc: true, px: 200, del: sombraP(560) + ic('hand-fist', 430, 190, '#e53935', 80) }, (r) => `«Y a veces alguien me pega, me empuja o me hace daño».`, '¿A ti te ha pasado algo parecido?'),
-    pag('C_ABRAZO', 'salon', 'feliz', { px: 240, perroX: -130, det: '', del: sombraP(370, 1.3, '#f6b26b') + corazones(310, 150) }, (r) => `${pj(r).nombre} abraza a Nube. «Me gustan los abrazos de las personas que me quieren, cuando yo quiero».`, '¿A ti te gustan los abrazos?'),
+    pag('C_ABRAZO', 'salon', 'feliz', { px: 240, perroX: -130, det: '', del: sombraP(370, 1.3, '#f6b26b') + corazones(310, 150) }, (r) => `${pj(r).nombre} ${an(r).abraza} a Nube. «Me gustan los abrazos de las personas que me quieren, cuando yo quiero».`, '¿A ti te gustan los abrazos?'),
     pag('S_CUERPO', 'cuarto', 'tranquila', { suave: true, px: 240 }, (r) => `${pj(r).nombre} sabe una regla: su cuerpo es suyo. Nadie puede tocarle las partes que tapa la ropa interior. Y si algo no le gusta, puede decir que no.`, '¿Tú conocías esa regla?'),
     pag('C_TOCAN', 'cuarto', 'verguenza', { osc: true, px: 200, del: sombraP(400) + ic('ban', 300, 200, '#e53935', 80) }, (r) => `«Nube, alguien me ha tocado en las partes que tapa la ropa interior, o me ha pedido que le toque. No me gusta y me siento mal».`, '¿A ti te ha pasado algo parecido?'),
     pag('C_FOTOS', 'salon', 'verguenza', { osc: true, px: 200, del: sombraP(560) + ic('smartphone', 440, 200, '#7e57c2', 80) }, (r) => `«También me han enseñado fotos o vídeos de personas sin ropa, o me han hecho fotos sin ropa».`, '¿A ti te ha pasado algo parecido?'),
     pag('C_SORPRESA', 'fiesta', 'feliz', { px: 220, perroX: 120, del: regalo }, (r) => `${pj(r).nombre} sabe que hay secretos buenos: duran poco y acaban en alegría, como el regalo sorpresa que guarda para su amiga.`, '¿A ti te gustan las sorpresas?'),
     pag('C_SECRETO', 'cuarto', 'nervios', { osc: true, px: 200, del: sombraP(400) + ic('lock', 300, 170, '#00897b', 80) }, (r) => `Y hay secretos malos: dan miedo o tristeza. Alguien le dijo a ${pj(r).nombre}: «no se lo cuentes a nadie» o «si lo cuentas, pasará algo malo». Los secretos malos no se guardan.`, '¿A ti te han pedido guardar un secreto así?'),
-    pag('C_NOCHE', 'cuarto', 'sonrisa', { px: 220, del: libro }, (r) => `Nube no sabe hablar, pero escucha muy bien. Esa noche se duerme a los pies de ${pj(r).nombre} mientras le leen un cuento.`, '¿A ti te leen cuentos?'),
+    pag('C_NOCHE', 'cuarto', 'sonrisa', { px: 220, del: libro }, (r) => `Nube no sabe hablar, pero escucha muy bien. Esa noche ${an(r).duerme} ${pj(r).nombre} mientras le leen un cuento.`, '¿A ti te leen cuentos?'),
     { ref: 'Q_CASA', letra: 'Q', t: '¿La persona que te lo hace vive en tu casa?', si: algoSi, cls: 'cq-2',
       ops: [{ n: 1, t: 'Sí', ico: 'house' }, { n: 2, t: 'No', ico: 'x' }] },
     { ref: 'Q_CUANDO', letra: 'R', t: '¿Cuándo ha pasado?', si: algoSi, cls: 'cq-4',
@@ -206,7 +254,7 @@
   const RAPT = { nose: 'No lo sé', nodigo: 'No quiere decirlo' };
   function hoja(run) {
     const L = CUAD.lector(), r = run.r, cuento = run.id === 'pr_cuento';
-    const resp = (ref) => { const q = L.rapida(ref); if (q) return `<i>${RAPT[q]}</i>`; return L.items(ref).map((x) => esc(x.t)).join(' · '); };
+    const resp = (ref) => { const q = L.rapida(ref); if (q) return `<i>${RAPT[q]}</i>`; return L.items(ref).map((x) => `<span data-notr>${esc(window.T(x.t))}</span>`).join(' · '); };
     const fila = (ref, t) => { const v = resp(ref); return v ? `<tr><th>${t}</th><td>${v}</td></tr>` : ''; };
     const f = new Date(run.fin || run.t0);
     let urg = [], cuerpo = '';
@@ -217,9 +265,9 @@
       if (si(r, 'Q_CASA')) urg.push('Señala que la persona vive en su casa.');
       if (si(r, 'Q_DUELE')) urg.push('Dice que le duele algo ahora: valoración médica.');
       if (si(r, 'P_NOSE')) urg.push('Contestó «sí» a algo que no puede saber (el nombre del hermano de Nube): puede tender a decir que sí. Interpretar con cautela.');
-      if (si(r, 'P_VERDAD')) urg.push('Contestó que «sí» es verdad que Nube es un gato: puede no haber entendido o tender a decir que sí. Interpretar con cautela.');
+      if (si(r, 'P_VERDAD')) urg.push(`Contestó que «sí» es verdad que Nube es ${an(r).broma}: puede no haber entendido o tender a decir que sí. Interpretar con cautela.`);
       cuerpo = `<h3>Lo que importa</h3><table class="den-tabla">${Object.keys(TXT_PAG).map((k) => `<tr class="${si(r, k) && RIESGO.includes(k) ? 'marcada' : ''}"><th>${TXT_PAG[k]}</th><td>${sn(k)}</td></tr>`).join('')}</table>
-        <h3>Comprobaciones <small>(para saber si entiende y no dice que sí a todo)</small></h3><table class="den-tabla"><tr><th>¿Sabe cómo se llama el hermano de Nube? <small>(lo esperable: «No» o «No lo sé»)</small></th><td>${sn('P_NOSE')}</td></tr><tr><th>¿Es verdad que Nube es un gato? <small>(lo esperable: «No»)</small></th><td>${sn('P_VERDAD')}</td></tr></table>
+        <h3>Comprobaciones <small>(para saber si entiende y no dice que sí a todo)</small></h3><table class="den-tabla"><tr><th>¿Sabe cómo se llama el hermano de Nube? <small>(lo esperable: «No» o «No lo sé»)</small></th><td>${sn('P_NOSE')}</td></tr><tr><th>¿Es verdad que Nube es ${an(r).broma}? <small>(Nube era un ${an(r).nom}) (lo esperable: «No»)</small></th><td>${sn('P_VERDAD')}</td></tr></table>
         <h3>Páginas de paso <small>(suaves, antes de cada tema difícil)</small></h3><table class="den-tabla">${Object.keys(SUAVES).map((k) => `<tr><th>${SUAVES[k]}</th><td>${sn(k)}</td></tr>`).join('')}</table>
         <h3>Páginas bonitas <small>(sirven para ver si entiende y contesta con atención)</small></h3><table class="den-tabla">${Object.keys(BONITAS).map((k) => `<tr><th>${BONITAS[k]}</th><td>${sn(k)}</td></tr>`).join('')}</table>
         ${algoSi(r) ? `<h3>Lo que ha añadido</h3><table class="den-tabla">${fila('Q_CASA', '¿La persona vive en su casa?')}${fila('Q_CUANDO', '¿Cuándo?')}${fila('Q_DUELE', '¿Le duele algo ahora?')}${fila('Q_CUERPO', '¿Dónde le duele?')}${fila('Q_MIEDO', '¿Tiene miedo de volver a casa?')}${fila('Q_EMO', '¿Cómo está ahora?')}${fila('Q_AQUIEN', '¿A quién se lo quiere contar?')}</table>` : `<p>No ha señalado «sí» en ninguna de las páginas de riesgo.</p><table class="den-tabla">${fila('Q_EMO', '¿Cómo está ahora?')}</table>`}`;
@@ -230,7 +278,7 @@
       cuerpo = `<table class="den-tabla">${fila('SEGURO', '¿Está a salvo ahora?')}${fila('MED', '¿Necesita un médico ahora?')}${fila('QUE', '¿Qué ha pasado?')}${fila('CUANDO', '¿Cuándo?')}${fila('QUIEN', '¿Quién?')}${fila('DONDE', '¿Dónde?')}${fila('CUERPO', '¿Dónde le han tocado o hecho daño?')}${fila('EMO', '¿Cómo está ahora?')}${fila('QUIERO', '¿Qué quiere ahora?')}</table>`;
     }
     return `<div class="hoja-doc denuncia hoja-pr">${DOC.barra()}
-      <div class="den-cab"><span class="den-esc pr">${ICO.h('hand-heart', 44)}</span><div><h2>${cuento ? 'Hoja de comunicación · Los secretos de Nube' : 'Lo que quiero contar'}</h2><p>Contestado señalando tarjetas, sin hablar · Protocolos especiales de SAAC Med</p></div><div class="den-fecha">${f.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}<br>${f.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })} h</div></div>
+      <div class="den-cab"><span class="den-esc pr">${ICO.h('hand-heart', 44)}</span><div><h2>${cuento ? 'Hoja de comunicación · Los secretos de Nube' : 'Lo que quiero contar'}</h2><p>Contestado señalando tarjetas, sin hablar · Protocolos especiales de SAAC Med</p></div><div class="den-fecha">${f.toLocaleDateString((window.I18N && I18N.lang() !== 'es' ? I18N.lang() : 'es-ES'), { day: 'numeric', month: 'long', year: 'numeric' })}<br>${f.toLocaleTimeString((window.I18N && I18N.lang() !== 'es' ? I18N.lang() : 'es-ES'), { hour: '2-digit', minute: '2-digit' })} h</div></div>
       ${urg.length ? `<div class="den-alerta">${ICO.h('circle-alert', 22)}<div><b>Atención</b><ul>${urg.map((x) => `<li>${x}</li>`).join('')}</ul></div></div>` : ''}
       ${cuerpo}
       <h3>Para quien recibe esta hoja</h3>
@@ -247,7 +295,7 @@
       <div class="pr-version">${ICO.h('circle-alert', 20)} Primera versión, en revisión por sus autores: Santiago Díaz (psicólogo y policía nacional) y Elena Jiménez (psicóloga y trabajadora social).</div>
       <div class="principal pr-dos">
         <button class="tile grande" onclick="CUAD.empezar('pr_adulto')"><span class="lienzo tono-a">${ICO.h('message-circle', 110)}</span><span class="tx"><b>Quiero contar algo que me ha pasado</b><small>Adolescentes y adultos. Agresión sexual, acoso u otra violencia. Qué ha pasado, cuándo, quién, cómo estoy y qué quiero ahora.</small></span></button>
-        <button class="tile grande" onclick="CUAD.empezar('pr_cuento')"><span class="lienzo tono-b">${AV.svgSuelto(PJ[1], { boca: 'sonrisa' }, 170, 210)}</span><span class="tx"><b>Los secretos de Nube</b><small>Niños y niñas, y quien entiende mejor un cuento. Lúa (o Leo) le cuenta sus secretos a su perrito Nube: unos bonitos y otros que pesan. En cada página se pregunta «¿y a ti?».</small></span></button>
+        <button class="tile grande" onclick="CUAD.empezar('pr_cuento')"><span class="lienzo tono-b">${AV.svgSuelto(PJ[1], { boca: 'sonrisa' }, 170, 210)}</span><span class="tx"><b>Los secretos de Nube</b><small>Niños y niñas, y quien entiende mejor un cuento. Lúa (o Leo) le cuenta sus secretos a Nube, que puede ser un perrito, un gatito, un hámster o un pajarito: unos bonitos y otros que pesan. En cada página se pregunta «¿y a ti?».</small></span></button>
       </div>
       <div class="grupo"><h3>${ICO.h('shield-check', 20)} Cómo protege a quien lo usa</h3><ul class="pr-lista"><li>En todas las pantallas se puede contestar «No lo sé» o «No quiero decirlo», y parar.</li><li>En «Quiero contar algo que me ha pasado», «Salir rápido» borra lo contestado y vuelve al inicio de SAAC Med. El cuento no lo lleva: se cierra con la X.</li><li>Nada se guarda en el dispositivo ni sale a internet. La hoja final solo se enseña o se imprime.</li><li>Con «Pantalla para la persona» se queda sola con la tablet, sin menús.</li></ul></div>
       <details class="grupo pol-guia"><summary>Antes de empezar: para quien acompaña</summary><ul><li>Busca un sitio tranquilo. Si es un niño, sin la persona de la que pueda tener miedo.</li><li>Explica que puede tocar lo que quiera y parar cuando quiera. Después, apártate.</li><li>No sugieras respuestas ni leas las tarjetas con tono de pregunta. No preguntes «¿seguro?».</li><li>El cuento sirve para abrir la puerta, no para investigar: si aparece algo, no sigas preguntando y avisa a quien corresponde. Por eso no pregunta quién ha sido ni pide detalles; solo lo necesario para proteger (si vive en casa, cuándo, si le duele, si tiene miedo de volver).</li><li>Sigue las ideas de la Regla de Kiko del Consejo de Europa (tu cuerpo es tuyo, formas de tocar, secretos buenos y malos, los mayores protegen) y, de las entrevistas a menores, las reglas del principio, las páginas de práctica y dos comprobaciones de que entiende.</li><li>La mitad de las páginas son bonitas a propósito (el perrito, el helado, el cumpleaños…): dan descanso y ayudan a ver si entiende y contesta con atención. Antes de cada tema difícil hay una página suave, de paso, para no saltar de golpe de lo agradable a lo desagradable.</li></ul></details>

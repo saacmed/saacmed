@@ -66,9 +66,9 @@
     const fila = ([k, t]) => ((m[k] || '').trim() && k !== 'nac' ? `<div class="fd-item"><dt>${t}</dt><dd>${esc(m[k]).replace(/\n/g, '<br>')}</dd></div>` : '');
     const cuerpo = BLOQUES.map(([tt, ic, cs]) => { const f = cs.map(fila).join(''); return f ? `<section class="fd-sec"><h3>${ICO.h(ic, 20)} ${tt}</h3><dl>${f}</dl></section>` : ''; }).join('');
     return `<div class="hoja-doc ficha-doc">${DOC.barra()}
-      <div class="fd-cab"><span class="fd-av">${AV.svgSuelto(p, { boca: 'sonrisa' }, 120, 150)}</span><div><div class="fd-eti">Ficha para el profesional sanitario</div><h2>${esc(nombreDe(p))}${ed ? ` <small>· ${esc(ed)}</small>` : ''}</h2>${m.nac ? `<p class="fd-nac">Nacimiento: ${esc(new Date(m.nac).toLocaleDateString('es-ES'))}</p>` : ''}</div></div>
+      <div class="fd-cab"><span class="fd-av">${AV.svgSuelto(p, { boca: 'sonrisa' }, 120, 150)}</span><div><div class="fd-eti">Ficha para el profesional sanitario</div><h2>${esc(nombreDe(p))}${ed ? ` <small>· ${esc(ed)}</small>` : ''}</h2>${m.nac ? `<p class="fd-nac">Nacimiento: ${esc(new Date(m.nac).toLocaleDateString((window.I18N && I18N.lang() !== 'es' ? I18N.lang() : 'es-ES')))}</p>` : ''}</div></div>
       ${cuerpo || '<p class="sub">La ficha está vacía todavía.</p>'}
-      <p class="fd-pie">Escrita por la propia persona o por su familia. No sustituye a la historia clínica. Hecha con SAAC Med (saacmed.com) el ${new Date().toLocaleDateString('es-ES')}.</p></div>`;
+      <p class="fd-pie">Escrita por la propia persona o por su familia. No sustituye a la historia clínica. Hecha con SAAC Med (saacmed.com). <span data-notr>${new Date().toLocaleDateString((window.I18N && I18N.lang() !== 'es' ? I18N.lang() : 'es-ES'))}</span></p></div>`;
   }
 
   window.FICHA = {

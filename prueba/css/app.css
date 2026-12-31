@@ -971,3 +971,24 @@ body.modo-cuento.modo-paciente .cq-libro{--resto:210px}
 @media (min-width:1500px){.cq-libro .cq-preg{font-size:30px}.cq-libro .cq-rejilla.cq-2 .cq{min-height:96px}.cq-libro .cq-rejilla.cq-2 .cq b{font-size:24px}.cq-libro .cq-texto{padding:26px}}
 body.modo-cuento.modo-paciente .cq-info.cq-portada .cq-info-d svg.escena{width:min(100%,calc((100vh - 310px)*1.6));max-height:none}
 body.modo-cuento.modo-paciente #pac-candado{opacity:.35}body.modo-cuento.modo-paciente #pac-candado span{display:none}
+
+/* elegir personaje y animal del cuento: tarjetas grandes, que llenen la pantalla */
+.cuad .cq-rejilla.cq-elige{max-width:min(1100px,100%);margin:0 auto;gap:18px}
+.cq-rejilla.cq-elige .cq{padding:14px}.cq-rejilla.cq-elige .cq b{font-size:clamp(20px,2.4vw,30px)}
+.cq-rejilla.cq-elige .cq .cq-d svg{height:clamp(150px,calc(100vh - 430px),420px);height:clamp(150px,calc(100dvh - 430px),420px);width:auto;max-width:100%}
+.cq-rejilla.cq-4.cq-elige .cq .cq-d svg{height:clamp(120px,min(calc(100vh - 430px),19vw),300px);height:clamp(120px,min(calc(100dvh - 430px),19vw),300px)}
+body.modo-cuento.modo-paciente .cq-rejilla.cq-elige .cq .cq-d svg{height:clamp(170px,calc(100dvh - 300px),560px)}
+body.modo-cuento.modo-paciente .cq-rejilla.cq-4.cq-elige .cq .cq-d svg{height:clamp(130px,min(calc(100dvh - 300px),20vw),380px)}
+body.modo-cuento.modo-paciente .cuad .cq-rejilla.cq-elige{max-width:min(1500px,100%)}
+@media (max-width:700px){.cq-rejilla.cq-4.cq-elige .cq .cq-d svg,body.modo-cuento.modo-paciente .cq-rejilla.cq-4.cq-elige .cq .cq-d svg{height:clamp(110px,calc((100dvh - 330px)/2),240px)}}
+
+/* perfiles */
+.perfiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+@media (max-width:1100px){.perfiles{grid-template-columns:repeat(3,minmax(0,1fr))}}@media (max-width:640px){.perfiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile.perfil{align-items:center;text-align:center;padding:14px}.tile.perfil .lienzo{width:100%;height:120px}.tile.perfil.sel{border-color:var(--marca)}
+.perfil-todo{text-align:center;margin:22px 0}
+.perfil-linea{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:var(--suave);margin:8px 0 0;font-size:15px}
+.perfil-guia{margin:14px 0 18px}.perfil-guia summary{font-weight:800;font-size:18px;cursor:pointer}.perfil-guia ol{margin:10px 0 2px;padding-left:24px}.perfil-guia li{margin:6px 0;font-size:17px;line-height:1.4}
+.tile.grande .lienzo.icono-g{color:var(--marca-osc)}.tile.grande .lienzo.icono-g svg{width:46%;height:auto}
+
+.perfil-marca{font-size:22px!important;color:#12305c;letter-spacing:.2px}.perfil-marca em{font-style:normal;color:var(--marca)}.tile.perfil .perfil-marca{font-size:26px!important;margin-top:8px}

@@ -11,14 +11,14 @@
   let D = {}, NOM = {};
   if (lang !== 'es') {
     try {
-      const x = new XMLHttpRequest(); x.open('GET', `i18n/${lang}.json?v=35`, false); x.send();
+      const x = new XMLHttpRequest(); x.open('GET', `i18n/${lang}.json?v=41`, false); x.send();
       if (x.status === 200) { const j = JSON.parse(x.responseText); D = j.textos || {}; NOM = j.nombres || {}; }
     } catch (e) { D = {}; }
   }
   document.documentElement.lang = lang;
 
   // Nombres por defecto que la app pone en las frases (se traducen aunque vayan como {n})
-  const NOMBRES_ES = ['La médica', 'El médico', 'La enfermera', 'El enfermero', 'Mamá', 'Papá', 'Abuela', 'Abuelo', 'Peque', 'El niño', 'La niña', 'El chico', 'La chica', 'La persona joven', 'El paciente', 'La paciente', 'La persona', 'Mi historia', 'Centro de salud'];
+  const NOMBRES_ES = ['La médica', 'El médico', 'La enfermera', 'El enfermero', 'Mamá', 'Papá', 'Abuela', 'Abuelo', 'Peque', 'El niño', 'La niña', 'El chico', 'La chica', 'La persona joven', 'El paciente', 'La paciente', 'La persona', 'Mi historia', 'Centro de salud', 'La oculista', 'El oculista'];
   const INLINE = new Set(['B', 'I', 'EM', 'STRONG', 'SMALL', 'A', 'BR', 'U', 'SUP', 'SUB', 'MARK', 'CODE']);
   const SALTA = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'SELECT', 'NOSCRIPT']);
   const ATR = ['title', 'aria-label', 'placeholder', 'alt'];
@@ -27,6 +27,9 @@
   // valores que cambian (nombres de personas, hospitales, títulos de historias)
   let dinCache = null, dinT = 0;
   function dinamicos() {
+    return base().concat(typeof window.I18N_NOMBRES === 'function' ? window.I18N_NOMBRES() : []).sort((a, b) => b.length - a.length); // nombres fijos de otros módulos (personajes del cuento): sin caché, cambian con la pantalla
+  }
+  function base() {
     if (dinCache && Date.now() - dinT < 1500) return dinCache;
     const v = new Set(NOMBRES_ES);
     try {
@@ -162,5 +165,7 @@
     document.body.appendChild(d);
   }
   function pon(k) { localStorage.setItem('saac.lang', k); location.reload(); }
-  window.I18N = { lang: () => lang, LANGS, elegir, pon, claves: () => Object.fromEntries(vistas), traduce, normalizar };
+  window.I18N = { lang: () => lang, LANGS, elegir, pon, claves: () => Object.fromEntries(vistas), traduce, normalizar,
+    // con «recoger» encendido y un idioma puesto: lo que ha salido en pantalla y no está en el diccionario de ese idioma
+    faltan: () => [...vistas.keys()].filter((k) => D[k] == null && k.replace(/\{\d+\}|<[^>]+>|[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g, '').length > 1) };
 })();

@@ -11,7 +11,7 @@
   try { const j = JSON.parse(sessionStorage.getItem(K) || 'null'); if (j && j.id) RUN = j; } catch (e) { }
   const guarda = () => { try { if (RUN) sessionStorage.setItem(K, JSON.stringify(RUN)); else sessionStorage.removeItem(K); } catch (e) { } };
   const def = () => RUN && DEFS[RUN.id];
-  const pantallas = () => def().pantallas.filter((p) => !p.si || p.si(RUN.r, RUN));
+  const pantallas = () => def().pantallas.filter((p) => RUN.todas || !p.si || p.si(RUN.r, RUN)); // RUN.todas: solo para revisar textos (enseña todas las pantallas)
   const actual = () => { const l = pantallas(); RUN.i = Math.max(0, Math.min(RUN.i, l.length - 1)); return l[RUN.i]; };
   const rp = () => { C().repintar(); scrollTo(0, 0); };
   const RAP = { nose: ['circle-help', 'No lo sé', '#5b6bbf'], nodigo: ['hand', 'No quiero decirlo', '#e08a1e'], si: ['check', 'Sí', '#2e8b57'], no: ['x', 'No', '#d64545'] };
@@ -49,7 +49,7 @@
       const ult = RUN.ult && RUN.ult.ref === p.ref && admite(RUN.ult.n) ? RUN.ult.n : sel.filter(admite).slice(-1)[0];
       const cols = (RUN.col[p.ref] || {});
       const nueva = PINTADA !== p.ref; PINTADA = p.ref;
-      cuerpo = `${p.cuento ? `<div class="cq-libro ${nueva ? 'cq-nueva' : ''}">` : ''}${p.escena ? `<div class="cq-escena">${p.escena(ctx, RUN.r, RUN)}</div>` : ''}${p.cuento ? `<div class="cq-texto"><p class="cq-cuento">${p.cuento(ctx)}</p><h2 class="cq-preg">${esc(p.pregunta)}</h2>` : ''}
+      cuerpo = `${p.cuento ? `<div class="cq-libro ${nueva ? 'cq-nueva' : ''}">` : ''}${p.escena ? `<div class="cq-escena">${p.escena(ctx, RUN.r, RUN)}</div>` : ''}${p.cuento ? `<div class="cq-texto"><p class="cq-cuento">${p.cuento(ctx)}</p><h2 class="cq-preg">${esc(typeof p.pregunta === 'function' ? p.pregunta(RUN.r, RUN) : p.pregunta)}</h2>` : ''}
         <div class="cq-zona ${p.lado ? 'con-lado' : ''}">${p.lado ? `<aside class="cq-lado">${p.lado(RUN.r, RUN, ctx)}</aside>` : ''}
         <div><div class="cq-rejilla ${p.cls || ''}">${ops.map((o) => `<button class="cq ${sel.includes(o.n) ? 'sel' : ''}" onclick="CUAD.toca(${JSON.stringify(o.n).replace(/"/g, '&quot;')})">${p.letra && typeof o.n === 'number' ? `<span class="cq-n">${p.letra}-${o.n}</span>` : ''}<span class="cq-d">${dibujo(o, p, ctx)}</span><b>${esc(o.t)}</b>${cols[o.n] != null && p.color ? `<span class="cq-chip" style="background:${p.color.paleta.find((y) => y[0] === cols[o.n])[1]}">${cols[o.n]}</span>` : ''}</button>`).join('')}</div>
         ${conColor ? `<div class="cq-colores"><h3>${esc(p.color.t)}${p.color.por === 'item' && ult != null ? ` <small>(${esc((ops.find((o) => o.n === ult) || {}).t || '')})</small>` : ''}</h3><div class="cq-paleta">${p.color.paleta.map(([n, hex, nom]) => `<button class="${(p.color.por === 'item' ? cols[ult] : cols._) === n ? 'sel' : ''}" style="background:${hex}" aria-label="${n} ${esc(nom)}" onclick="CUAD.color(${n})"><span>${n}</span></button>`).join('')}</div></div>` : ''}</div></div>${p.cuento ? '</div></div>' : ''}`;
@@ -81,9 +81,9 @@
     const lado = (atras) => { const { z, alto } = zonasCuerpo(c, atras), W = 260, H = -alto + 40;
       return `<div class="cq-cuerpo"><small>${atras ? 'Por detrás' : 'Por delante'}</small><svg viewBox="${-W / 2} ${alto - 20} ${W} ${H}" role="group" aria-label="${atras ? 'Cuerpo por detrás' : 'Cuerpo por delante'}"><g>${AV.dibujar(c, { boca: 'tranquila', espalda: atras, sinAyudas: true })}</g>${z.map((q) => `<rect class="cq-zona-r ${sel.includes((atras ? 'd_' : '') + q.id) ? 'sel' : ''}" x="${q.x}" y="${q.y}" width="${q.w}" height="${q.h}" rx="${q.rx}" onclick="CUAD.toca('${(atras ? 'd_' : '') + q.id}')"><title>${q.t}</title></rect>`).join('')}</svg></div>`; };
     const nombres = sel.filter((k) => !RAP[k]).map((k) => nombreZona(c, k));
-    return `<div class="cq-cuerpos">${lado(false)}${lado(true)}</div><p class="cq-dicho">${nombres.length ? 'Has señalado: <b>' + esc(nombres.join(' · ')) + '</b>' : 'Toca en el dibujo. Puedes tocar varios sitios.'}</p>`;
+    return `<div class="cq-cuerpos">${lado(false)}${lado(true)}</div><p class="cq-dicho">${nombres.length ? '<span>Has señalado:</span> <b data-notr>' + esc(nombres.map((n) => window.T(n)).join(' · ')) + '</b>' : 'Toca en el dibujo. Puedes tocar varios sitios.'}</p>`;
   }
-  const nombreZona = (c, k) => { const atras = k.startsWith('d_'), id = atras ? k.slice(2) : k; const q = zonasCuerpo(c, atras).z.find((y) => y.id === id); return q ? q.t + (atras && !['espalda', 'culo'].includes(id) ? ' (por detrás)' : '') : k; };
+  const nombreZona = (c, k) => { const atras = k.startsWith('d_'), id = atras ? k.slice(2) : k; const q = zonasCuerpo(c, atras).z.find((y) => y.id === id); return q ? window.T(q.t) + (atras && !['espalda', 'culo'].includes(id) ? ' ' + window.T('(por detrás)') : '') : k; };
 
   // ---------- Lo contestado, para los documentos ----------
   // textos(ref): ['E-1 «Me han agredido»', …]   ·   claves(ref): [1, 3]
@@ -125,7 +125,7 @@
     picto(v) { localStorage.setItem('anticipa.picto', v ? '1' : ''); const y = scrollY; C().pintar(); scrollTo(0, y); }, enPicto,
     activo: (id) => !!RUN && (!id || RUN.id === id) && !RUN.fin,
     terminado: (id) => !!RUN && RUN.id === id && !!RUN.fin,
-    run: () => RUN, lector: () => lector(RUN), vista, esc,
+    run: () => RUN, lector: () => lector(RUN), vista, esc, _def: (id) => DEFS[id],
     empezar(id, extra) { RUN = Object.assign({ id, i: 0, r: {}, col: {}, t0: new Date().toISOString() }, extra || {}); guarda(); rp(); },
     toca(n) {
       const p = actual(); let s = elegidos(p.ref).filter((k) => !RAP[k]);

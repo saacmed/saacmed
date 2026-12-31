@@ -75,28 +75,73 @@
   // ---------------- Vistas ----------------
   const V = {};
 
+  // ---------------- Perfiles: quién usa la app. Cambia el saludo, las indicaciones y lo que va delante; todo lo demás sigue a mano ----------------
+  const PERFILES = {
+    tutores: { marca: 'Fam', ico: 'users', t: 'Familias y tutores', d: 'Madres, padres, tutores y personas de apoyo', hola: '', sub: 'Prepara lo que va a pasar en el médico, paso a paso.', g: ['sintomas', 'crear'], p: ['mis', 'personajes', 'ficha', 'fotos'],
+      pasos: ['Crea a tu protagonista en «Personajes»: su cara, su ropa y quién le acompaña.', 'Antes de una visita, haz una historia en «Crear una historia» y vedla juntos las veces que haga falta.', 'Si le duele algo, abre «¿Qué me pasa?» y deja que señale. Al final sale un informe para el médico.', 'Rellena una vez la «Ficha para el médico»: cómo comunica, qué le calma y qué le altera.'] },
+    educadores: { marca: 'Edu', ico: 'school', t: 'Educadores', d: 'Colegios, institutos, centros de día y ocupacionales', hola: 'Hola, equipo educativo', sub: 'Anticipa lo que va a pasar y ayuda a contar lo que pasa.', g: ['crear', 'sintomas'], p: ['mis', 'protege', 'personajes', 'ficha'],
+      pasos: ['Crea un personaje por alumno en «Personajes»: puedes tener varios protagonistas.', 'Prepara con una historia las revisiones médicas, las vacunas o una visita al dentista.', 'Si un alumno está raro o se queja, «¿Qué me pasa?» le deja señalar qué le duele y cuánto.', 'Si sospechas que algo va mal en casa o con otros compañeros, el cuento «Los secretos de Nube» ayuda a contarlo sin hablar. Lee antes la guía para quien acompaña.'] },
+    sanitarios: { marca: 'Med', ico: 'stethoscope', t: 'Sanitarios', d: 'Medicina, enfermería, urgencias, odontología…', hola: 'Hola, equipo sanitario', sub: 'Para que el paciente te diga qué le pasa y sepa qué le vas a hacer.', g: ['sintomas', 'crear'], p: ['ficha', 'protege', 'mis', 'hospital'],
+      pasos: ['En consulta o en triaje, abre «¿Qué me pasa?» y pon la «Pantalla para el paciente»: señala qué le pasa, dónde y cuánto.', 'Antes de una prueba, enséñale la historia de lo que le vas a hacer (dentista, escayola, anestesia…).', 'Pide a la familia la «Ficha para el médico»: cómo dice sí y no, cómo expresa el dolor y qué le calma.', 'Ante una posible agresión o maltrato, usa los «Protocolos especiales» y sigue el protocolo de tu centro.'] },
+    seguridad: { marca: 'Pol', ico: 'shield', t: 'Fuerzas y cuerpos de seguridad', d: 'Policía, Guardia Civil, policías locales y autonómicas, emergencias', hola: 'Hola, agente', sub: 'Para atender y tomar declaración a quien le cuesta hablar.', g: ['pol', 'protege'], p: ['sintomas', 'ficha', 'personajes'],
+      pasos: ['Abre «SAAC Pol» y enseña primero las «Frases del agente» para presentarte y tranquilizar.', 'Pulsa «Empezar» y deja que la persona señale. Nombra cada tarjeta en voz alta y dale tiempo.', 'Al terminar sale la denuncia, con la letra y el número de cada tarjeta para citarla en el atestado.', 'Con menores o en agresiones sexuales, usa los «Protocolos especiales» y avisa al grupo especializado.'] },
+    psicosocial: { marca: 'Psico', ico: 'hand-heart', t: 'Atención psicosocial', d: 'Psicología, trabajo social, servicios sociales, atención a víctimas', hola: 'Hola, equipo de atención psicosocial', sub: 'Para escuchar sin obligar a hablar.', g: ['protege', 'sintomas'], p: ['pol', 'crear', 'ficha', 'mis'],
+      pasos: ['Con niños, empieza por el cuento «Los secretos de Nube». Lee antes la guía para quien acompaña y pon la «Pantalla de cuento».', 'Con adolescentes y adultos, «Quiero contar algo que me ha pasado» les deja señalar a su ritmo y decidir a quién se lo enseñan.', 'La hoja final recoge lo señalado, tal cual. No es una declaración: sirve para la primera comunicación y la derivación.', '«¿Qué me pasa?» y «Crear una historia» sirven para preparar una exploración médica.'] },
+  };
+  const KP = 'saac.perfil';
+  let eligiendoPerfil = false;
+  const perfil = () => { const k = localStorage.getItem(KP); return k === 'todo' || PERFILES[k] ? k : ''; };
+  // el menú de arriba (y la barra de abajo en el móvil) pone delante las dos secciones principales del perfil
+  function navPerfil() {
+    const nav = $('#nav'), P = PERFILES[perfil()] || PERFILES.tutores, ini = nav.querySelector('[data-v=inicio]'), sep = nav.querySelector('.sep');
+    const antes = [...nav.querySelectorAll('a.fuerte')];
+    const mt = document.querySelector('header .marca-txt'); if (mt) mt.innerHTML = `SAAC <em>${PERFILES[perfil()] ? P.marca : 'Med'}</em>`; // la app toma el nombre del perfil: SAAC Fam, Edu, Med, Pol o Psico
+    if (antes.map((a) => a.dataset.v).join() === P.g.join()) return;
+    antes.forEach((a) => { a.classList.remove('fuerte'); sep.after(a); });
+    P.g.slice().reverse().forEach((k) => { const a = nav.querySelector(`[data-v=${k}]`); if (a) { a.classList.add('fuerte'); ini.after(a); } });
+  }
+  window.PERFIL = {
+    actual: perfil, LISTA: PERFILES,
+    elegir() { eligiendoPerfil = true; if (location.hash !== '#inicio') location.hash = '#inicio'; else { pintar(); scrollTo(0, 0); } },
+    pon(k) { localStorage.setItem(KP, k); localStorage.removeItem(KP + '.visto'); eligiendoPerfil = false; navPerfil(); pintar(); scrollTo(0, 0); },
+  };
+  const elegirPerfil = () => `<section class="portada"><h1>¿Quién va a usar SAAC Med?</h1><p class="sub">Elige tu perfil y te ponemos delante lo que más te interesa. Todo lo demás sigue a mano, y puedes cambiarlo cuando quieras.</p></section>
+    <div class="perfiles">${Object.entries(PERFILES).map(([k, P]) => `<button class="tile perfil ${perfil() === k ? 'sel' : ''}" onclick="PERFIL.pon('${k}')"><span class="lienzo icono">${ICO.h(P.ico, 56)}</span><b class="perfil-marca" data-notr>SAAC <em>${P.marca}</em></b><b>${P.t}</b><small>${P.d}</small></button>`).join('')}</div>
+    <p class="perfil-todo"><button class="btn" onclick="PERFIL.pon('todo')">${ICO.h('layers', 22)}Verlo todo, sin elegir perfil</button></p>`;
+
   V.inicio = () => {
+    if (eligiendoPerfil || !perfil()) return elegirPerfil();
     const c = contexto();
     const n = st.historias.length;
-    return `<section class="portada"><h1>${c.prota.sinNombre ? 'Hola' : `Hola, ${esc(c.prota.nombre)}`}</h1><p class="sub">Prepara lo que va a pasar en el médico, paso a paso.</p></section>
-    <div class="principal">
-      <button class="tile grande" onclick="location.hash='#sintomas'"><span class="lienzo tono-a">${GESTOS.svg('contento', c.prota, null, 200, 230)}</span><span class="tx"><b>¿Qué me pasa?</b><small>${esc(c.prota.nombre)} señala qué le pasa, dónde y cuánto, y se lo enseña al médico.</small></span></button>
-      <button class="tile grande" onclick="location.hash='#crear'"><span class="lienzo tono-b">${ESC.svg('consulta', c).replace('<svg', '<svg preserveAspectRatio="xMidYMid slice"')}</span><span class="tx"><b>Crear una historia</b><small>Elige qué va a pasar y mírala animada, de casa a casa.</small></span></button>
-    </div>
-    <h2>Lo nuestro</h2>
-    <div class="secundaria">
-      <button class="tile" onclick="location.hash='#mis'"><span class="lienzo escena-mini">${n ? ESC.svg(st.historias[n - 1].pasos[Math.min(4, st.historias[n - 1].pasos.length - 1)].e, contexto(st.historias[n - 1])) : ESC.svg('casa_salir', c)}</span><b>Mis historias</b><small>${n ? n + (n === 1 ? ' guardada' : ' guardadas') : 'Aún ninguna'}</small></button>
-      <button class="tile" onclick="location.hash='#personajes'"><span class="lienzo">${AV.svgSuelto(c.prota, { boca: 'feliz' }, 160, 150)}</span><b>Personajes</b><small>Familia, médica y enfermero</small></button>
-      <button class="tile" onclick="location.hash='#coche'"><span class="lienzo">${COCHE.svgSuelto(c.coche.tipo, c.coche.color, ESC.ocupantes(c), 260, 130)}</span><b>Nuestro coche</b><small>${esc(COCHE.TIPOS[c.coche.tipo].nombre)}</small></button>
-      <button class="tile" onclick="location.hash='#hospital'"><span class="lienzo">${HOSP.svgSuelto(c.hosp.id, '100%', '100%')}</span><b>Nuestro hospital</b><small>${esc(c.hosp.nombre)}</small></button>
-      <button class="tile" onclick="location.hash='#ficha'"><span class="lienzo icono">${ICO.h('clipboard', 44)}</span><b>Ficha para el médico</b><small>Se rellena una vez y sale en todos los informes</small></button>
-      <button class="tile" onclick="location.hash='#fotos'"><span class="lienzo icono">${ICO.h('camera', 44)}</span><b>Fotos de verdad</b><small>Casa, coche, desayuno y hospital</small></button>
-    </div>
-    <h2>Más allá de la consulta</h2>
-    <div class="secundaria otros">
-      <button class="tile pol" onclick="location.hash='#pol'"><span class="lienzo icono">${ICO.h('shield', 44)}</span><b>SAAC Pol</b><small>Contar a la policía qué ha pasado, señalando. Al final sale la denuncia.</small></button>
-      <button class="tile prot" onclick="location.hash='#protege'"><span class="lienzo icono">${ICO.h('hand-heart', 44)}</span><b>Protocolos especiales</b><small>Para contar una agresión o un maltrato sin tener que decirlo en voz alta.</small></button>
-    </div>
+    const k = perfil(), P = PERFILES[k] || PERFILES.tutores, visto = localStorage.getItem(KP + '.visto') === '1';
+    localStorage.setItem(KP + '.visto', '1');
+    const grande = (id, tono) => ({
+      sintomas: `<button class="tile grande" onclick="location.hash='#sintomas'"><span class="lienzo tono-a">${GESTOS.svg('contento', c.prota, null, 200, 230)}</span><span class="tx"><b>¿Qué me pasa?</b><small>${esc(c.prota.nombre)} señala qué le pasa, dónde y cuánto, y se lo enseña al médico.</small></span></button>`,
+      crear: `<button class="tile grande" onclick="location.hash='#crear'"><span class="lienzo tono-b">${ESC.svg('consulta', c).replace('<svg', '<svg preserveAspectRatio="xMidYMid slice"')}</span><span class="tx"><b>Crear una historia</b><small>Elige qué va a pasar y mírala animada, de casa a casa.</small></span></button>`,
+      pol: `<button class="tile grande pol" onclick="location.hash='#pol'"><span class="lienzo tono-${tono} icono-g">${ICO.h('shield', 130)}</span><span class="tx"><b>SAAC Pol</b><small>Contar a la policía qué ha pasado, señalando. Al final sale la denuncia.</small></span></button>`,
+      protege: `<button class="tile grande prot" onclick="location.hash='#protege'"><span class="lienzo tono-${tono} icono-g">${ICO.h('hand-heart', 130)}</span><span class="tx"><b>Protocolos especiales</b><small>Para contar una agresión o un maltrato sin tener que decirlo en voz alta.</small></span></button>`,
+    }[id]).replace(/tono-[ab]/, 'tono-' + tono);
+    const peq = {
+      sintomas: `<button class="tile" onclick="location.hash='#sintomas'"><span class="lienzo icono">${ICO.h('hand', 44)}</span><b>¿Qué me pasa?</b><small>Señalar qué pasa, dónde y cuánto</small></button>`,
+      crear: `<button class="tile" onclick="location.hash='#crear'"><span class="lienzo icono">${ICO.h('clapperboard', 44)}</span><b>Crear una historia</b><small>Lo que va a pasar, animado y paso a paso</small></button>`,
+      mis: `<button class="tile" onclick="location.hash='#mis'"><span class="lienzo escena-mini">${n ? ESC.svg(st.historias[n - 1].pasos[Math.min(4, st.historias[n - 1].pasos.length - 1)].e, contexto(st.historias[n - 1])) : ESC.svg('casa_salir', c)}</span><b>Mis historias</b><small>${n ? n + (n === 1 ? ' guardada' : ' guardadas') : 'Aún ninguna'}</small></button>`,
+      personajes: `<button class="tile" onclick="location.hash='#personajes'"><span class="lienzo">${AV.svgSuelto(c.prota, { boca: 'feliz' }, 160, 150)}</span><b>Personajes</b><small>Familia, médica y enfermero</small></button>`,
+      coche: `<button class="tile" onclick="location.hash='#coche'"><span class="lienzo">${COCHE.svgSuelto(c.coche.tipo, c.coche.color, ESC.ocupantes(c), 260, 130)}</span><b>Nuestro coche</b><small>${esc(COCHE.TIPOS[c.coche.tipo].nombre)}</small></button>`,
+      hospital: `<button class="tile" onclick="location.hash='#hospital'"><span class="lienzo">${HOSP.svgSuelto(c.hosp.id, '100%', '100%')}</span><b>Nuestro hospital</b><small>${esc(c.hosp.nombre)}</small></button>`,
+      ficha: `<button class="tile" onclick="location.hash='#ficha'"><span class="lienzo icono">${ICO.h('clipboard', 44)}</span><b>Ficha para el médico</b><small>Se rellena una vez y sale en todos los informes</small></button>`,
+      fotos: `<button class="tile" onclick="location.hash='#fotos'"><span class="lienzo icono">${ICO.h('camera', 44)}</span><b>Fotos de verdad</b><small>Casa, coche, desayuno y hospital</small></button>`,
+      pol: `<button class="tile pol" onclick="location.hash='#pol'"><span class="lienzo icono">${ICO.h('shield', 44)}</span><b>SAAC Pol</b><small>Contar a la policía qué ha pasado, señalando. Al final sale la denuncia.</small></button>`,
+      protege: `<button class="tile prot" onclick="location.hash='#protege'"><span class="lienzo icono">${ICO.h('hand-heart', 44)}</span><b>Protocolos especiales</b><small>Para contar una agresión o un maltrato sin tener que decirlo en voz alta.</small></button>`,
+    };
+    const resto = Object.keys(peq).filter((id) => !P.g.includes(id) && !P.p.includes(id));
+    return `<section class="portada"><h1>${P.hola || (c.prota.sinNombre ? 'Hola' : `Hola, ${esc(c.prota.nombre)}`)}</h1><p class="sub">${P.sub}</p>
+      <p class="perfil-linea">${k === 'todo' ? 'Sin perfil elegido' : `<b class="perfil-marca" data-notr>SAAC <em>${P.marca}</em></b><span>${P.t}</span>`} <button class="btn peq" onclick="PERFIL.elegir()">${ICO.h('repeat', 18)}Cambiar</button></p></section>
+    ${k === 'todo' ? '' : `<details class="grupo perfil-guia"${visto ? '' : ' open'}><summary>Cómo empezar</summary><ol>${P.pasos.map((x) => `<li>${x}</li>`).join('')}</ol></details>`}
+    <div class="principal">${grande(P.g[0], 'a')}${grande(P.g[1], 'b')}</div>
+    <h2>${k === 'todo' ? 'Lo nuestro' : 'Lo que más vas a usar'}</h2>
+    <div class="secundaria">${(k === 'todo' ? ['mis', 'personajes', 'coche', 'hospital', 'ficha', 'fotos'] : P.p).map((id) => peq[id]).join('')}</div>
+    <h2>${k === 'todo' ? 'Más allá de la consulta' : 'Todo lo demás'}</h2>
+    <div class="secundaria otros">${(k === 'todo' ? ['pol', 'protege'] : resto).map((id) => peq[id]).join('')}</div>
     <p class="creditos autoria">Caras, personajes y animaciones: diseño de Santiago Díaz Fandiño (© 2026).</p>
     <p class="creditos">Pictogramas de apoyo: autor Sergio Palao; origen ARASAAC (arasaac.org); licencia CC BY-NC-SA. Los pictogramas son propiedad del Gobierno de Aragón. Iconos: Lucide.</p>
     <p class="creditos contacto"><a href="#quienes">Quiénes somos</a> · <a href="#privacidad">Privacidad</a></p>
@@ -275,6 +320,7 @@
     if (v === 'editar') encuadrarCara($('#pruebaCara'));
     altoCab();
     window.PAC && PAC.pintado(v);
+    navPerfil();
     document.querySelectorAll('#nav a').forEach((a) => a.classList.toggle('activo', a.dataset.v === v || (v === 'editar' && a.dataset.v === 'personajes')));
     const nav = $('#nav'); nav.classList.remove('mas-abierto');
     nav.querySelector('.mas').classList.toggle('activo', ['personajes', 'editar', 'coche', 'hospital', 'fotos', 'quienes', 'eleven', 'privacidad', 'ficha', 'pol', 'protege'].includes(v));
