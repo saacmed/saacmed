@@ -992,3 +992,15 @@ body.modo-cuento.modo-paciente .cuad .cq-rejilla.cq-elige{max-width:min(1500px,1
 .tile.grande .lienzo.icono-g{color:var(--marca-osc)}.tile.grande .lienzo.icono-g svg{width:46%;height:auto}
 
 .perfil-marca{font-size:22px!important;color:#12305c;letter-spacing:.2px}.perfil-marca em{font-style:normal;color:var(--marca)}.tile.perfil .perfil-marca{font-size:26px!important;margin-top:8px}
+
+/* cuento por temas y «Un día especial» */
+.pr-ori p{margin:6px 0 10px;color:var(--suave)}.pr-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.pr-chips button{font:inherit;font-weight:700;font-size:16px;display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:999px;border:2px solid #d5dee6;background:#fff;color:#35506b;cursor:pointer}
+.pr-chips button.sel{background:#8a2f6a;border-color:#8a2f6a;color:#fff}.pr-chips button svg{flex:0 0 auto}
+.pr-ori .pr-ori-n{font-size:15px;margin:0 0 12px}
+.den-tabla tr.den-tema th{padding-top:14px;font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:#8a2f6a}.den-ori{margin:10px 0 0;font-size:16px}
+.cq-rejilla.cq-gente{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.cq-rejilla.cq-gente .cq .cq-d svg{height:clamp(96px,15vh,150px);width:auto}.cq-rejilla.cq-gente .cq b{font-size:17px}
+@media (max-width:700px){.cq-rejilla.cq-gente{grid-template-columns:repeat(3,minmax(0,1fr))}.cq-rejilla.cq-gente .cq b{font-size:14px}}
+svg.dia-mini{border-radius:14px;display:block}.pr-dos .lienzo svg.dia-mini{height:auto;width:100%;max-height:200px}
+.dia-gente{display:flex;flex-wrap:wrap;gap:14px;margin:8px 0}.dia-gente span{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:15px}.dia-gente svg{height:110px;width:auto}
