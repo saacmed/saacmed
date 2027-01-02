@@ -8,7 +8,7 @@
   // Interruptor: el registro solo se pide cuando haya SMTP propio (el correo de Supabase sin SMTP manda 2 por hora).
   const ENCENDIDO = true;
   const GOOGLE = true;  // «Entrar con Google»: se enciende cuando el proveedor Google esté configurado en Supabase
-  const VERSION_POLITICA = '1 · 28-12-2026';
+  const VERSION_POLITICA = '2 · 02-01-2027';
   const CLAVE = 'saac.registro';
   const activo = !!(URL_SB && ANON && ENCENDIDO);
   const leer = () => { try { return JSON.parse(localStorage.getItem(CLAVE) || 'null'); } catch (e) { return null; } };
@@ -31,6 +31,10 @@
     <p>Mientras tengas la cuenta. Si pides la baja, borramos tu correo en un plazo máximo de 30 días.</p>
     <h3>Quién nos ayuda</h3>
     <p>La app se publica en GitHub Pages (GitHub Inc.) y el registro funciona con Supabase, en servidores de la Unión Europea; el código de entrada se envía por un servicio de correo (Resend). Si eliges entrar con Google, Google (Google LLC) comprueba tu identidad. Son encargados del tratamiento que solo usan los datos para prestarnos el servicio. Si alguno trata datos fuera del Espacio Económico Europeo, lo hace con las garantías del RGPD (Marco de Privacidad de Datos UE-EE. UU. o cláusulas contractuales tipo).</p>
+    <h3>Modo completo (opcional)</h3>
+    <p>Por defecto la app funciona en <b>modo privado</b>: todo lo que creas se queda en tu dispositivo. Si tú activas el <b>modo completo</b> y das tu consentimiento expreso, guardamos además en nuestro servidor (Supabase, Unión Europea): tus personajes (con la foto de cara, si la pusiste), tus historias, la ficha para el médico y los informes de «¿Qué me pasa?»; tu nombre, el tipo de uso y tu centro de trabajo si eres profesional; tus vínculos con otras cuentas y las historias que os enviáis; y los códigos QR que crees, con los datos que tú elijas y el registro de quién los lee.</p>
+    <p>Entre esos datos hay <b>datos de salud</b>. La base legal es tu consentimiento explícito (art. 9.2.a del RGPD), que puedes retirar cuando quieras: desde «Mi cuenta» vuelves al modo privado y borras todo lo guardado en el servidor. Cada cuenta solo puede leer lo suyo. Los datos no van cifrados de extremo a extremo: los dos responsables de SAAC Med tienen acceso técnico a la base de datos y solo la consultan para resolver una avería o a petición tuya.</p>
+    <p>Un <b>código QR</b> solo lo pueden leer cuentas de profesionales que hemos habilitado una a una, del tipo que tú elijas, y mientras no caduque ni lo anules. Cada lectura queda registrada con el nombre y el centro de quien lee, y tú la ves. Para habilitar a un profesional guardamos su nombre, su centro, su puesto y su correo.</p>
     <h3>Vídeo con IA (opcional)</h3>
     <p>Si tú decides conectar tu propia cuenta de Google o de ElevenLabs para hacer vídeos, la imagen de los pasos que elijas se envía a ese servicio con tu clave, según sus propias condiciones. La app te lo pregunta siempre antes. Tu clave se guarda solo en tu dispositivo.</p>
     <h3>Menores</h3>
@@ -128,6 +132,7 @@
       try {
         const j = await pide('verify', { type: 'email', email: correo, token: cod });
         localStorage.setItem(CLAVE, JSON.stringify({ correo, id: j.user && j.user.id, desde: new Date().toISOString(), politica: VERSION_POLITICA }));
+        if (j.access_token && j.refresh_token) localStorage.setItem('saac.sesion', JSON.stringify({ at: j.access_token, rt: j.refresh_token, exp: Date.now() + (j.expires_in || 3600) * 1000, id: j.user && j.user.id, correo })); // para el modo completo (opcional)
         const el = document.getElementById('reg'); if (el) el.remove();
         if (window.CUENTA) CUENTA.evento('registro');
       } catch (e) { error = T('El código no es correcto o ha caducado.'); enviando = false; pinta(); return; }
@@ -143,6 +148,7 @@
       const r = await fetch(URL_SB + '/auth/v1/user', { headers: { apikey: ANON, Authorization: 'Bearer ' + tok } });
       const u = await r.json();
       if (r.ok && u.email) localStorage.setItem(CLAVE, JSON.stringify({ correo: u.email, id: u.id, desde: new Date().toISOString(), politica: VERSION_POLITICA }));
+      if (r.ok && u.email && h.get('refresh_token')) localStorage.setItem('saac.sesion', JSON.stringify({ at: tok, rt: h.get('refresh_token'), exp: Date.now() + (+h.get('expires_in') || 3600) * 1000, id: u.id, correo: u.email }));
     } catch (e) { /* nada */ }
     history.replaceState(null, '', location.pathname + '#inicio');
     return !!leer();

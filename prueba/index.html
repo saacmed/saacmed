@@ -28,7 +28,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="img/marca/favicon-32.png?v=2">
 <link rel="apple-touch-icon" href="img/marca/apple-touch-icon.png?v=2">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="css/app.css?v=78">
+<link rel="stylesheet" href="css/app.css?v=88">
 </head>
 <body>
 <header>
@@ -38,7 +38,7 @@
     <a href="#sintomas" data-v="sintomas" data-i="hand" class="fuerte" title="¿Qué me pasa?"><span>¿Qué me pasa?</span></a>
     <a href="#crear" data-v="crear" data-i="clapperboard" class="fuerte" title="Crear"><span>Crear</span></a>
     <a href="#mis" data-v="mis" data-i="library" title="Mis historias"><span>Mis historias</span></a>
-    <button type="button" class="mas" data-i="layers" onclick="document.getElementById('nav').classList.toggle('mas-abierto')"><span>Más</span></button>
+    <button type="button" class="mas" data-i="layers" aria-haspopup="true" aria-expanded="false" onclick="MASMENU.alterna()"><span>Más</span></button>
     <span class="sep" aria-hidden="true"></span>
     <a href="#personajes" data-v="personajes" data-i="users" title="Personajes"><span>Personajes</span></a>
     <a href="#coche" data-v="coche" data-i="car" title="Coche"><span>Coche</span></a>
@@ -48,6 +48,7 @@
     <a href="#ficha" data-v="ficha" data-i="clipboard" title="Ficha para el médico"><span>Ficha</span></a>
     <a href="#pol" data-v="pol" data-i="shield" title="SAAC Pol"><span>SAAC Pol</span></a>
     <a href="#protege" data-v="protege" data-i="hand-heart" title="Protocolos especiales"><span>Protocolos</span></a>
+    <a href="#cuenta" data-v="cuenta" data-i="user-round" title="Mi cuenta"><span>Mi cuenta</span></a>
     <a href="#quienes" data-v="quienes" data-i="heart" title="Quiénes somos"><span>Quiénes somos</span></a>
   </nav>
   <button type="button" id="bidioma" data-notr title="Idioma · Language" aria-label="Idioma · Language" onclick="I18N.elegir()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg><b id="bidioma-t">ES</b></button>
@@ -55,26 +56,28 @@
 <main id="app"></main>
 <div id="rep"></div>
 <script src="js/i18n.js?v=46"></script>
-<script src="js/iconos.js?v=14"></script>
+<script src="js/iconos.js?v=15"></script>
 <script src="js/cara-pelo.js?v=4"></script><script src="js/cara.js?v=13"></script><script src="js/cara-img.js?v=47"></script>
   <script src="js/avatar.js?v=66"></script>
 <script src="js/coches.js?v=18"></script>
 <script src="js/hospitales.js?v=6"></script>
-<script src="js/escenas.js?v=41"></script>
+<script src="js/escenas.js?v=42"></script>
 <script src="js/gestos.js?v=44"></script>
 <script src="js/fotos.js?v=4"></script>
 <script src="js/pdf.js?v=4"></script>
 <script src="js/docs.js?v=2"></script>
 <script src="js/contador.js?v=1"></script>
-<script src="js/registro.js?v=9"></script>
+<script src="js/registro.js?v=10"></script>
 <script src="js/version.js?v=2"></script>
 <script src="js/sintomas.js?v=67"></script>
 <script src="js/ficha.js?v=5"></script>
 <script src="js/cuaderno.js?v=11"></script>
 <script src="js/polanim.js?v=15"></script>
-  <script src="js/pol.js?v=9"></script>
+  <script src="js/pol.js?v=10"></script>
 <script src="js/protege.js?v=31"></script>
-<script src="js/app.js?v=58"></script>
+<script src="js/qr.js?v=1"></script>
+<script src="js/app.js?v=62"></script>
+<script src="js/nube.js?v=12"></script>
 <script src="js/paciente.js?v=1"></script>
 <script src="js/video.js?v=11"></script>
 </body>

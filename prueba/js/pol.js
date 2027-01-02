@@ -172,6 +172,8 @@
     const st = C().st, den = st.denuncias || [];
     return `<div class="pol"><div class="pol-cab"><span class="pol-esc">${ICO.h('shield', 54)}</span><div><h1>SAAC <em>Pol</em></h1><p class="sub">Para contar a la policía qué ha pasado, señalando. Sirve a cualquier persona a la que le cueste hablar: autismo, discapacidad intelectual, otro idioma, personas mayores, estado de shock.</p></div></div>
       <div class="fila pol-acc"><button class="btn pri gordo" onclick="CUAD.empezar('pol')">${ICO.h('play', 26)}Empezar</button><div class="segm" role="group" aria-label="Cómo se ven las tarjetas"><button class="${enPicto() ? '' : 'sel'}" onclick="CUAD.picto(false)">${ICO.h('user-round', 20)}Animaciones</button><button class="${enPicto() ? 'sel' : ''}" onclick="CUAD.picto(true)">${ICO.h('sticker', 20)}Pictogramas</button></div></div>
+      <h2>Preparar la visita</h2><p class="sub">Historias paso a paso para ver antes de ir a la comisaría.</p>
+      <div class="fila" style="margin-bottom:18px"><button class="btn" onclick="location.hash='#crear';setTimeout(()=>ANT.plantilla('comisaria'),60)">${ICO.h('shield', 22)}Ir a contar lo que ha pasado</button><button class="btn" onclick="location.hash='#crear';setTimeout(()=>ANT.plantilla('dni'),60)">${ICO.h('id-card', 22)}Sacar el DNI o el pasaporte</button></div>
       <h2>Frases del agente</h2><p class="sub">Toca una frase para enseñarla en grande mientras la dices.</p>
       <div class="pol-frases">${FRASES.map(([ic, t], i) => `<button onclick="POL.frase(${i})"><i class="pol-fr">${ilus(ic)}</i><span>${t}</span></button>`).join('')}</div>
       <details class="grupo pol-guia"><summary>Guía de uso para el agente</summary>

@@ -1233,6 +1233,421 @@
     },
   });
 
+  // ================= Historias nuevas (02-01-2027): peluquería, podólogo, ginecología, comisaría y DNI =================
+  // Personajes fijos: no son de la familia ni del hospital.
+  const PELU = { id: 'pj-pelu', papel: 'acomp', nombre: '', edad: 'adulto', sexo: 'nina', piel: 2, cara: 'ovalada', pelo: 'coleta', colorPelo: '#6a4125', ojos: '#5a3a1e', superior: 'camiseta', colorSup: '#37474f', estampado: '', inferior: 'largo', colorInf: '#263238', zapatos: '#ffffff', colorAcc: '#e36fa8', acc: {} };
+  const FUNC = { id: 'pj-func', papel: 'acomp', nombre: '', edad: 'adulto', sexo: 'nina', piel: 1, cara: 'redonda', pelo: 'media', colorPelo: '#3b2414', ojos: '#5a3a1e', superior: 'camisa', colorSup: '#a7d8f0', estampado: '', inferior: 'largo', colorInf: '#2f3e5c', zapatos: '#1d1d1d', colorAcc: '#2d9cdb', acc: { gafas: true } };
+  const AGEN = { id: 'pj-agente', papel: 'acomp', nombre: '', edad: 'adulto', sexo: 'nino', piel: 2, cara: 'ovalada', pelo: 'rapado', colorPelo: '#3b2414', ojos: '#5a3a1e', superior: 'camisa', colorSup: '#12305c', estampado: '', inferior: 'largo', colorInf: '#0d2343', zapatos: '#1d1d1d', colorAcc: '#12305c', acc: {}, uniforme: true };
+  // Uniforme de policía sobre el personaje (igual que en SAAC Pol): gorra con escudo, hombreras, «POLICÍA», placa y cinturón.
+  const uniformeP = (c, o, espejo) => {
+    const g = AV.geometria(c, o), F = AV.cara(c), R = F.radio, cy = g.headY + F.centro[1], yv = cy - R * 0.5, tw = g.tw, AZ = '#12305c', ORO = '#f2c94c';
+    const yp = g.shY + g.torso * 0.26, yb = g.hipY - g.torso * 0.1;
+    return `<path d="M ${-R} ${yv} C ${-R * 1.08} ${cy - R * 1.5} ${R * 1.08} ${cy - R * 1.5} ${R} ${yv} Z" fill="${AZ}" stroke="#0b2145" stroke-width="${R * 0.04}"/>` +
+      `<path d="M ${-R * 1.02} ${yv} Q 0 ${yv - R * 0.2} ${R * 1.02} ${yv} Q ${R * 1.1} ${yv + R * 0.2} ${R * 0.92} ${yv + R * 0.2} Q 0 ${yv + R * 0.04} ${-R * 0.92} ${yv + R * 0.2} Q ${-R * 1.1} ${yv + R * 0.2} ${-R * 1.02} ${yv} Z" fill="#0b2145"/>` +
+      `<rect x="${-R * 0.98}" y="${yv - R * 0.2}" width="${R * 1.96}" height="${R * 0.1}" fill="#fff" opacity="0.85"/>` +
+      `<path transform="translate(0,${yv - R * 0.52}) scale(${R / 46})" d="M -9 -10 l 9 -4 l 9 4 l 0 10 l -9 8 l -9 -8 Z" fill="${ORO}" stroke="#b8860b" stroke-width="1.2"/>` +
+      [-1, 1].map((s) => `<rect x="${s * tw * 0.72 - tw * 0.2}" y="${g.shY - 1}" width="${tw * 0.4}" height="${g.torso * 0.09}" rx="2" fill="#0b2145"/><rect x="${s * tw * 0.72 - tw * 0.2}" y="${g.shY + g.torso * 0.03}" width="${tw * 0.4}" height="${g.torso * 0.025}" fill="${ORO}"/>`).join('') +
+      `<path transform="translate(${tw * 0.48},${yp}) scale(${g.r / 30})" d="M -7 -8 l 7 -3 l 7 3 l 0 8 l -7 6 l -7 -6 Z" fill="${ORO}" stroke="#b8860b" stroke-width="1"/>` +
+      `<text x="${-tw * 0.42}" y="${yp + g.torso * 0.04}" text-anchor="middle" font-size="${tw * 0.26}" font-weight="900" font-family="Arial, sans-serif" fill="#fff"${espejo ? ` transform="translate(${-tw * 0.84},0) scale(-1,1)"` : ''}>POLICÍA</text>` +
+      `<rect x="${-tw}" y="${yb}" width="${tw * 2}" height="${g.torso * 0.11}" fill="#1d1d1d"/><rect x="${-tw * 0.16}" y="${yb - 1}" width="${tw * 0.32}" height="${g.torso * 0.11 + 2}" rx="2" fill="${ORO}"/>`;
+  };
+  const figura = (p, x, k, o = {}, espejo = false) => (p.uniforme ? `<g class="pj" transform="translate(${x},${S}) scale(${espejo ? -k : k},${k})">${AV.dibujar(p, o)}${uniformeP(p, o, espejo)}</g>` : per(p, x, k, o, espejo));
+  // Escena de dos: el protagonista (sentado o de pie) y otra persona a su derecha que le atiende y llega con la mano (como `exploracion`, pero con cualquier personaje, de pie o sentado).
+  function atiende(ctx, san, op = {}) {
+    const kp = op.kp || 1.3, ks = op.ks || 1.12, px = 300, poseP = op.poseP || 'sentado', poseS = op.pie ? 'pie' : 'sentado';
+    const oP = { pose: poseP, boca: op.boca || 'sonrisa', brazo: op.brazoP || 'normal' };
+    const o = typeof op.objetivo === 'function' ? op.objetivo(ctx) : pt(ctx.prota, oP, px, kp, op.objetivo || 'mano');
+    const gS = AV.geometria(san, { pose: poseS });
+    let sx = op.sx || 590, m = [sx, S - 200], oS = { pose: poseS, boca: 'sonrisa', brazo: op.brazoS || 'normal' };
+    if (!op.quieto) {
+      const hombro = (gS.tw + gS.aw / 2 - 3) * ks, agarre = op.agarre || [30, 0], destino = [o[0] + agarre[0], o[1] + agarre[1]];
+      sx = op.sx || Math.max(destino[0] + hombro + 30, Math.min(720, destino[0] + hombro + gS.armL * ks * 0.75));
+      const lt = [(destino[0] - sx) / -ks, (destino[1] - S) / ks];
+      const al = AV.alcance(san, 1, lt, { pose: poseS });
+      m = [sx - al.T[0] * ks, S + al.T[1] * ks];
+      oS = { pose: poseS, boca: 'sonrisa', alcanza: { der: { to: lt, anim: op.animMano } } };
+    }
+    let s = pared(op.pared || '#e3f2fd', op.suelo || '#cfd8dc') + (op.fondo || '');
+    s += op.asiento ? op.asiento(ctx) : poseP === 'sentado' ? silla(px, asientoY(ctx.prota, kp), op.colSilla || '#4fc3f7', 100) : '';
+    s += grupo(ctx, op.acompX || (acs(ctx).length > 1 ? [165, 85, 20, 225] : [110]), 1.1, { boca: 'sonrisa' });
+    s += per(ctx.prota, px, kp, oP) + (op.paciente ? op.paciente(o, ctx) : '');
+    s += `<g>${poseS === 'sentado' && !op.mesa ? taburete(sx, asientoY(san, ks)) : ''}${figura(san, sx, ks, oS, true)}${op.instrumento ? op.instrumento(o, m, ctx) : ''}${op.quieto ? '' : entra()}</g>`;
+    return s + (op.mesa ? mesaFrente() : '') + (op.encima ? op.encima(o, m, ctx) : '');
+  }
+  // Un objeto en la mano (m) que apunta a un sitio (o): se dibuja a lo largo del eje x con largo L.
+  const hacia = (m, o, dib) => { const a = Math.atan2(o[1] - m[1], o[0] - m[0]) * 180 / Math.PI, L = Math.hypot(o[0] - m[0], o[1] - m[1]); return `<g transform="translate(${m[0].toFixed(1)},${m[1].toFixed(1)}) rotate(${a.toFixed(1)})">${dib(L)}</g>`; };
+  const tijeras = (m, o, col = '#e53935') => hacia(m, o, (L) => `<line x1="0" y1="0" x2="${(L + 8).toFixed(1)}" y2="0" stroke="#90a4ae" stroke-width="5" stroke-linecap="round">${mueve('-13 0 0;2 0 0;-13 0 0', '0;0.5;1', 0.7, 'rotate')}</line><line x1="0" y1="0" x2="${(L + 8).toFixed(1)}" y2="0" stroke="#b0bec5" stroke-width="5" stroke-linecap="round">${mueve('13 0 0;-2 0 0;13 0 0', '0;0.5;1', 0.7, 'rotate')}</line><circle cx="-9" cy="-8" r="7" fill="none" stroke="${col}" stroke-width="4"/><circle cx="-9" cy="8" r="7" fill="none" stroke="${col}" stroke-width="4"/>`);
+  const vibra = mueve('0 0;0 1.6;0 -1.6;0 0', '0;0.33;0.66;1', 0.16);
+  // Mesa vista de frente, a la derecha: quien atiende está sentado detrás. Con pantalla y teclado.
+  const mesaFrente = (x0 = 470) => `<rect x="${x0}" y="350" width="${800 - x0}" height="14" rx="4" fill="#bcaaa4"/><rect x="${x0 + 10}" y="364" width="${780 - x0}" height="84" fill="#a1887f"/>` +
+    `<rect x="700" y="284" width="84" height="58" rx="4" fill="#37474f"/><rect x="706" y="290" width="72" height="44" fill="#81d4fa"/><rect x="736" y="342" width="12" height="9" fill="#37474f"/><rect x="616" y="341" width="70" height="9" rx="3" fill="#546e7a"/>`;
+  const carne = (x, y, k = 1) => `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${k})"><rect x="-26" y="-17" width="52" height="34" rx="4" fill="#e3f2fd" stroke="#1565c0" stroke-width="2.5"/><circle cx="-13" cy="-4" r="6" fill="#78909c"/><rect x="-20" y="4" width="14" height="7" rx="3" fill="#78909c"/><path d="M 0 -8 h 18 M 0 -1 h 18 M 0 6 h 12" stroke="#1565c0" stroke-width="2.5" stroke-linecap="round"/></g>`;
+  const garabato = (x, y) => `<path d="M ${x - 14} ${y} q 4 -12 8 0 t 8 0 t 8 -3 t 6 2" stroke="#1565c0" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-dasharray="70" stroke-dashoffset="70"><animate attributeName="stroke-dashoffset" values="70;0;0" keyTimes="0;0.6;1" dur="3s" repeatCount="indefinite"/></path>`;
+  const papel = (x, y, k = 1, firma = false) => `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${k})"><rect x="-22" y="-29" width="44" height="58" rx="3" fill="#fff" stroke="#90a4ae" stroke-width="2.5"/><path d="M -14 -18 h 28 M -14 -9 h 28 M -14 0 h 28 M -14 9 h 18" stroke="#b0bec5" stroke-width="3" stroke-linecap="round"/>${firma ? garabato(0, 22) : ''}</g>`;
+  const boli = (o) => `<line x1="${o[0] + 2}" y1="${o[1] - 2}" x2="${o[0] + 16}" y2="${o[1] - 24}" stroke="#1565c0" stroke-width="5" stroke-linecap="round"/>`;
+  // Sala de espera genérica (no es la del hospital)
+  const salaEspera = (c, op = {}) => { let s = pared(op.pared || '#e8f4f0', '#cfd8dc') + reloj(130, 110) + planta(740) + (op.fondo || ''); const kp = 1.25;
+    for (const x of [180, 290, 400, 510, 620]) s += silla(x, asientoY(c.prota, kp), op.col || '#4fc3f7', 96);
+    return s + grupo(c, [400, 180, 510, 620], 1.1, { pose: 'sentado', boca: 'sonrisa' }) + per(c.prota, 290, kp, { pose: 'sentado', boca: 'sonrisa' }) + (op.encima || ''); };
+  const pantallaTurno = (t) => `<rect x="500" y="50" width="200" height="96" rx="8" fill="#263238"/><text class="a-parpadea" x="600" y="116" text-anchor="middle" font-size="46" font-weight="800" fill="#7CFC9A" font-family="system-ui">${t}</text>`;
+  // En la calle: un local con su rótulo y la familia que llega andando.
+  const localT = (x, col, techo, t, ic) => edificio(x, col, techo, '') + `<rect x="${x + 46}" y="220" width="208" height="36" rx="6" fill="#fff"/><text x="${x + 150}" y="246" text-anchor="middle" font-size="22" font-weight="900" fill="#1A455E" font-family="system-ui">${t}</text>` + (ic ? ICO.en(ic, x + 150, 184, 36, '#ffffff') : '');
+  const bandera = (x) => `<rect x="${x}" y="110" width="6" height="320" fill="#90a4ae"/><circle cx="${x + 3}" cy="108" r="6" fill="#b0bec5"/><g><rect x="${x + 6}" y="118" width="72" height="13" fill="#c62828"/><rect x="${x + 6}" y="131" width="72" height="24" fill="#fbc02d"/><rect x="${x + 6}" y="155" width="72" height="13" fill="#c62828"/></g>`;
+  const comisariaD = (x, extra = '') => localT(x, '#e3f2fd', '#12305c', 'POLICÍA', 'shield-check') + bandera(x + 350) + extra;
+  const calle = (id, edif, c, feliz) => fuera(id, '#cfd8dc') + edif + `<g class="a-camina">${feliz ? felices(c, 590) : familia(c, 590, 1.0)}</g>`;
+
+  // ---------- Peluquería ----------
+  const cabP = (c) => { const g = AV.geometria(c.prota, OPS), F = AV.cara(c.prota); return { x: 300, y: S + (g.headY + F.centro[1]) * 1.3, R: F.radio * 1.3, ys: S + g.shY * 1.3, yh: S + g.hipY * 1.3, tw: g.tw * 1.3, aw: g.aw * 1.3 }; };
+  const peloP = (c) => { const h = cabP(c); return [h.x + h.R * 0.62, h.y - h.R * 0.8]; };
+  const nucaP = (c) => { const h = cabP(c); return [h.x + h.R * 0.8, h.y + h.R * 0.7]; };
+  const sillonPelu = (c) => { const x = 300, y = asientoY(c.prota, 1.3), h = cabP(c), col = '#8d6e63', colO = '#6d4c41';
+    return `<rect x="${x - 10}" y="${y + 10}" width="20" height="${S - y - 14}" fill="#b0bec5"/><rect x="${x - 64}" y="${S - 10}" width="128" height="10" rx="5" fill="#90a4ae"/>` +
+      `<rect x="${x - 60}" y="${h.ys - 14}" width="120" height="${y - h.ys + 20}" rx="20" fill="${colO}"/><rect x="${x - 80}" y="${y - 8}" width="160" height="22" rx="11" fill="${col}"/>` +
+      `<rect x="${x - 88}" y="${y - 38}" width="18" height="40" rx="8" fill="${col}"/><rect x="${x + 70}" y="${y - 38}" width="18" height="40" rx="8" fill="${col}"/>`; };
+  const salonF = () => `<rect x="610" y="50" width="140" height="150" rx="10" fill="#e1f5fe" stroke="#8d6e63" stroke-width="8"/><path d="M 632 96 l 34 -22 M 642 124 l 54 -34" stroke="#fff" stroke-width="6" stroke-linecap="round"/><rect x="600" y="216" width="160" height="10" rx="4" fill="#8d6e63"/>` +
+    [[612, '#f48fb1'], [638, '#80cbc4'], [664, '#ffcc80'], [728, '#90caf9']].map(([x, col]) => `<rect x="${x}" y="184" width="16" height="32" rx="5" fill="${col}"/><rect x="${x + 4}" y="176" width="8" height="9" fill="#78909c"/>`).join('');
+  const capaPelu = (c) => { const h = cabP(c), x = h.x, w = h.tw + h.aw + 8, yb = h.yh + 34;
+    return `<path d="M ${x - h.tw * 0.5} ${h.ys - 2} Q ${x} ${h.ys + 14} ${x + h.tw * 0.5} ${h.ys - 2} L ${x + w} ${h.ys + 16} L ${x + w + 14} ${yb} Q ${x} ${yb + 16} ${x - w - 14} ${yb} L ${x - w} ${h.ys + 16} Z" fill="#7e57c2" stroke="#5e35b1" stroke-width="3" stroke-linejoin="round"/>` +
+      `<path d="M ${x - h.tw * 0.5} ${h.ys - 2} Q ${x} ${h.ys + 14} ${x + h.tw * 0.5} ${h.ys - 2}" fill="none" stroke="#ede7f6" stroke-width="5" stroke-linecap="round"/>`; };
+  const pelitos = (o, n = 5) => Array.from({ length: n }, (_, i) => `<line x1="${(o[0] - 20 + i * 12).toFixed(1)}" y1="${o[1].toFixed(1)}" x2="${(o[0] - 17 + i * 12).toFixed(1)}" y2="${(o[1] + 7).toFixed(1)}" stroke="#5d4037" stroke-width="2.5" stroke-linecap="round" opacity="0"><animateTransform attributeName="transform" type="translate" values="0 0;${i % 2 ? 6 : -6} 90" dur="1.6s" begin="${(i * 0.3).toFixed(1)}s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;1;0" dur="1.6s" begin="${(i * 0.3).toFixed(1)}s" repeatCount="indefinite"/></line>`).join('');
+  const pelu = (c, op = {}) => atiende(c, PELU, Object.assign({ pie: true, pared: '#fce4ec', suelo: '#d7c4a8', asiento: sillonPelu, objetivo: peloP, agarre: [36, -8], fondo: salonF(), paciente: (o, cx) => capaPelu(cx) }, op));
+
+  // ---------- Podólogo: el paciente en el sillón largo, con los pies en alto ----------
+  const conDescalzo = (c) => Object.assign({}, c, { prota: Object.assign({}, c.prota, { zapatos: AV.PIEL[c.prota.piel] || AV.PIEL[2] }) });
+  const pieT = (c, o) => { const g = AV.geometria(c.prota, o); return ptT(c, o, [-g.tw * 0.5, -8]); };
+  const podo = (c, op = {}) => salaTumbado(conMascarilla(conDescalzo(c)), Object.assign({ pared: '#e0f2f1', oP: { camiseta: '' }, boca: 'sonrisa', to: (cx, o) => { const p = pieT(cx, o); return [p[0] + 30, p[1] - 26]; } }, op));
+  const zapatosSuelo = (c, x) => [0, 34].map((d) => `<ellipse cx="${x + d}" cy="${S - 8}" rx="17" ry="9" fill="${c.prota.zapatos || '#e94f37'}" stroke="rgba(0,0,0,0.25)" stroke-width="2"/>`).join('') +
+    [80, 106].map((d) => `<path d="M ${x + d} ${S - 34} v 22 q 0 8 8 8 h 10 q 6 0 6 -6 q 0 -6 -6 -6 h -6 v -18 Z" fill="#fff" stroke="#b0bec5" stroke-width="2"/>`).join('');
+
+  // ---------- Ginecología: la paciente siempre tapada; la ginecóloga, sentada a los pies de la camilla ----------
+  const ginN = 'la ginecóloga', GinN = 'La ginecóloga';
+  const sabanaT = (c, f = 0.6, bulto = true) => { const g = AV.geometria(c.prota, {}), x0 = BX0 + 6, x1 = PX + (g.legF + g.torso * f) * KT, yb = CY - 2, yt = CY - 106, qx = PX + g.legF * KT * 0.5 + 38;
+    return `<path d="M ${x0} ${yb} L ${x0 + 38} ${yt} ${bulto ? `Q ${qx.toFixed(1)} ${yt - 72} ${(x1 + 38).toFixed(1)} ${yt}` : `L ${(x1 + 38).toFixed(1)} ${yt}`} L ${x1.toFixed(1)} ${yb} Z" fill="#e1f5fe" stroke="#81d4fa" stroke-width="3" stroke-linejoin="round"/>` +
+      `<path d="M ${x0 + 60} ${yb - 14} q 40 -16 90 -4" fill="none" stroke="#b3e5fc" stroke-width="3" stroke-linecap="round"/>`; };
+  const ginSala = (c, op = {}) => { const cc = conPijama(c), k = 1.0, x = 72, oG = { pose: 'sentado', boca: 'sonrisa' };
+    if (op.mano) oG.alcanza = { der: { to: [(op.mano[0] - x) / k, (op.mano[1] - S) / k], anim: op.animMano } };
+    return pared('#fce4ec', '#cfd8dc') + (op.fondo || '') + camillaT() + tumbadoP(cc, { boca: op.boca || 'tranquila' }) + (op.sinGine ? '' : taburete(x, asientoY(c.med, k)) + per(c.med, x, k, oG)) +
+      sabanaT(cc, op.f == null ? 0.6 : op.f, op.bulto !== false) + grupo(c, [660, 740], 1.05, { boca: 'sonrisa' }) + (op.encima || ''); };
+  const biombo = (x, yt) => [-1, 0, 1].map((i) => `<rect x="${x + i * 74 - 37}" y="${yt + (i ? 8 : 0)}" width="74" height="${S - yt - (i ? 8 : 0)}" rx="4" fill="${i ? '#b39ddb' : '#d1c4e9'}" stroke="#7e57c2" stroke-width="4"/>`).join('');
+  const bataColgada = (x) => `<rect x="${x - 3}" y="120" width="6" height="14" fill="#90a4ae"/><path d="M ${x - 14} 136 L ${x + 14} 136 L ${x + 38} 160 L ${x + 26} 172 L ${x + 20} 166 L ${x + 24} 290 L ${x - 24} 290 L ${x - 20} 166 L ${x - 26} 172 L ${x - 38} 160 Z" fill="#b3e5fc" stroke="#81d4fa" stroke-width="3" stroke-linejoin="round"/>`;
+  const hombrosY = (p, k) => S + AV.geometria(p, {}).shY * k;
+  const icoFila = (lista, x0, y, paso = 110, tam = 60) => lista.map(([ic, col], i) => ICO.en(ic, x0 + i * paso, y, tam, col, '#ffffff')).join('');
+
+  Object.assign(E, {
+    // ----- Peluquería -----
+    pel_llega: {
+      t: 'Llegamos a la peluquería', i: '', ico: 'scissors',
+      txt: () => `Llegamos a la peluquería. Hoy toca cortar el pelo.`,
+      d: (c) => calle('cpel', localT(90, '#fce4ec', '#ad1457', 'PELUQUERÍA', 'scissors'), c),
+    },
+    pel_espera: {
+      t: 'Esperamos el turno', i: '', ico: 'hourglass',
+      txt: () => `Esperamos sentados hasta que nos toca. Se oyen secadores y gente que habla. Hay que esperar un ratito.`,
+      d: (c) => salaEspera(c, { pared: '#fce4ec', col: '#f48fb1', fondo: ICO.en('scissors', 600, 110, 70, '#ad1457', '#ffffff') }),
+    },
+    pel_sillon: {
+      t: 'El sillón de la peluquería', i: '', ico: 'armchair',
+      txt: (c) => `${quien(c)} se sienta en el sillón. El sillón sube y baja despacio. Delante hay un espejo grande.`,
+      d: (c) => pelu(c, { quieto: true, sx: 520, brazoS: 'saluda', paciente: () => '', encima: () => bocadillo(430, 40, 'el sillón sube y baja', 260) }),
+    },
+    pel_capa: {
+      t: 'La capa', i: '', ico: 'shirt',
+      txt: () => `Le ponen una capa grande, atada al cuello. Es para que los pelos cortados no caigan en la ropa. No aprieta. Si molesta, se dice.`,
+      d: (c) => pelu(c, { objetivo: (cx) => { const h = cabP(cx); return [h.x + h.tw * 0.6, h.ys + 2]; }, agarre: [22, 0], encima: () => rotulo(400, 110, 'no aprieta', '#5e35b1', '1;1', '0;1', 4, 32) }),
+    },
+    pel_moja: {
+      t: 'Mojan el pelo', i: '', ico: 'spray-can',
+      txt: () => `Mojan el pelo con un pulverizador. Hace «fss, fss» y caen gotitas de agua fresquita.`,
+      d: (c) => pelu(c, { agarre: [70, -14],
+        instrumento: (o, m) => `<g transform="translate(${m[0].toFixed(1)},${m[1].toFixed(1)})"><rect x="-10" y="-6" width="20" height="36" rx="6" fill="#4fc3f7" stroke="#0288d1" stroke-width="2"/><rect x="-7" y="-17" width="14" height="12" fill="#eceff1" stroke="#90a4ae" stroke-width="2"/><rect x="-20" y="-16" width="14" height="7" rx="2" fill="#90a4ae"/>` +
+          [0, 1, 2, 3].map((i) => `<circle cx="-24" cy="${-14 + (i % 2) * 5}" r="3" fill="#29b6f6" opacity="0"><animate attributeName="cx" values="-24;-62" dur="0.9s" begin="${i * 0.22}s" repeatCount="indefinite"/><animate attributeName="cy" values="${-14 + (i % 2) * 5};${-4 + i * 4}" dur="0.9s" begin="${i * 0.22}s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0" dur="0.9s" begin="${i * 0.22}s" repeatCount="indefinite"/></circle>`).join('') + `</g>`,
+        encima: () => ruidito(380, 80, 'fss, fss', '#0288d1') + rotulo(380, 124, 'fresquita', '#1e88e5', '1;1', '0;1', 4, 28) }),
+    },
+    pel_peine: {
+      t: 'El peine', i: '', ico: 'brush',
+      txt: () => `Peinan el pelo con un peine. A veces tira un poquito. Si tira mucho, se dice y van más despacio.`,
+      d: (c) => pelu(c, { animMano: 'frota',
+        instrumento: (o, m) => hacia(m, o, (L) => `<rect x="0" y="-4" width="${(L + 12).toFixed(1)}" height="8" rx="3" fill="#455a64"/>` + Array.from({ length: 7 }, (_, i) => `<line x1="${(L + 10 - i * 5).toFixed(1)}" y1="-4" x2="${(L + 10 - i * 5).toFixed(1)}" y2="-15" stroke="#455a64" stroke-width="2.5"/>`).join('')),
+        encima: () => bocadillo(470, 60, 'despacio', 150) }),
+    },
+    pel_tijeras: {
+      t: 'Las tijeras', i: '', ico: 'scissors',
+      txt: (c) => `Cortan el pelo con las tijeras. Hacen «clic, clic» cerca de las orejas. Cortar el pelo no duele. ${quien(c)} tiene la cabeza quieta.`,
+      d: (c) => pelu(c, { agarre: [40, -4], instrumento: (o, m) => tijeras(m, o),
+        paciente: (o, cx) => capaPelu(cx) + pelitos([o[0], o[1] + 30]), encima: () => ruidito(380, 80, 'clic, clic', '#ad1457') + rotulo(380, 124, 'no duele', '#27ae60', '1;1', '0;1', 4, 30) }),
+    },
+    pel_maquina: {
+      t: 'La máquina', i: '', ico: 'zap',
+      txt: () => `A veces usan una máquina. Hace ruido, «bzzz», y vibra. Hace cosquillas en la cabeza y en el cuello. No corta la piel. Se puede pedir que paren un momento.`,
+      d: (c) => pelu(c, { objetivo: (cx) => { const h = cabP(cx); return [h.x + h.R * 0.95, h.y + h.R * 0.1]; }, agarre: [44, 6],
+        instrumento: (o, m) => hacia(m, o, (L) => `<g><rect x="-8" y="-10" width="${L.toFixed(1)}" height="20" rx="7" fill="#37474f"/><rect x="${(L - 12).toFixed(1)}" y="-11" width="12" height="22" rx="2" fill="#cfd8dc" stroke="#90a4ae" stroke-width="1.5"/><circle cx="6" cy="0" r="3.5" fill="#7CFC9A"/>${vibra}</g>`),
+        paciente: (o, cx) => capaPelu(cx) + pelitos([o[0] + 4, o[1] + 14], 4), encima: () => ruido('bzzz', '#78909c', 330, 1.2, 60) + rotulo(420, 140, 'cosquillas', '#26a69a', '1;1', '0;1', 4, 28) }),
+    },
+    pel_cepillo: {
+      t: 'Los pelitos que pican', i: '', ico: 'brush',
+      txt: () => `Caen pelitos cortados en el cuello y en la cara. Pican un poquito. Los quitan con un cepillo suave.`,
+      d: (c) => pelu(c, { objetivo: nucaP, agarre: [46, 10], animMano: 'frota',
+        instrumento: (o, m) => hacia(m, o, (L) => `<rect x="0" y="-4" width="${(L - 14).toFixed(1)}" height="8" rx="4" fill="#a1887f"/><ellipse cx="${(L - 4).toFixed(1)}" cy="0" rx="15" ry="11" fill="#fff8e1" stroke="#d7ccc8" stroke-width="2.5"/>`),
+        paciente: (o, cx) => capaPelu(cx) + pelitos([o[0] - 6, o[1] + 6], 3), encima: () => rotulo(390, 100, 'cepillo suave', '#8d6e63', '1;1', '0;1', 4, 30) }),
+    },
+    pel_secador: {
+      t: 'El secador', i: '', ico: 'wind',
+      txt: () => `El secador hace ruido y echa aire caliente. Seca el pelo en poco tiempo. Si molesta mucho, se puede pedir que no lo usen.`,
+      d: (c) => pelu(c, { agarre: [84, -10],
+        instrumento: (o, m) => `<g transform="translate(${m[0].toFixed(1)},${m[1].toFixed(1)})"><rect x="-7" y="6" width="14" height="34" rx="6" fill="#455a64"/><rect x="-46" y="-13" width="40" height="26" rx="4" fill="#78909c"/><circle cx="0" cy="0" r="19" fill="#546e7a"/><circle cx="0" cy="0" r="8" fill="#37474f"/>` +
+          [0, 1, 2].map((i) => `<path d="M -52 ${-9 + i * 9} q -8 -5 -16 0 t -16 0" stroke="#ff8a65" stroke-width="4" fill="none" stroke-linecap="round" opacity="0"><animate attributeName="opacity" values="0;0.9;0" dur="1s" begin="${(i * 0.3).toFixed(1)}s" repeatCount="indefinite"/></path>`).join('') + `</g>`,
+        encima: () => ruido('fuuu', '#ff7043', 330, 1.3, 50) + rotulo(390, 130, 'aire caliente', '#f4511e', '1;1', '0;1', 4, 28) }),
+    },
+    pel_espejo: {
+      t: 'Me miro en el espejo', i: '', ico: 'smile',
+      txt: (c) => `Quitan la capa. ${quien(c)} se mira en el espejo y ve su pelo recién cortado.`,
+      d: (c) => { const id = 'pm' + (++nClip);
+        return pared('#fce4ec', '#d7c4a8') + `<rect x="440" y="50" width="250" height="350" rx="16" fill="#e1f5fe" stroke="#8d6e63" stroke-width="12"/><defs><clipPath id="${id}"><rect x="446" y="56" width="238" height="338" rx="10"/></clipPath></defs>` +
+          `<g clip-path="url(#${id})"><g opacity="0.88">${per(c.prota, 565, 1.05, { boca: 'feliz' }, true)}</g><path d="M 470 130 l 50 -40 M 476 176 l 86 -70" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity="0.8"/></g>` +
+          grupo(c, [100], 1.1, { boca: 'sonrisa' }) + per(c.prota, 270, 1.25, { boca: 'feliz' }) + `<g class="a-chispa">${estrellaD(720, 80, 18)}</g><g class="a-chispa" style="animation-delay:.5s">${estrellaD(410, 110, 14)}</g>`; },
+    },
+    pel_fin: {
+      t: '¡Pelo cortado!', i: '', ico: 'star',
+      txt: (c) => `¡Ya está! ${quien(c)} tiene el pelo cortado. ${dos(c, 'Lo ha hecho muy bien.', 'Ha ido bien.')} El pelo vuelve a crecer poco a poco.`,
+      d: (c) => pared('#fce4ec', '#d7c4a8') + salonF() + estrellas() + felices(c, 320) + rotulo(230, 110, dos(c, '¡muy bien!', '¡hecho!'), '#27ae60', '1;1', '0;1', 4, 44),
+    },
+    // ----- Podólogo -----
+    pod_llega: {
+      t: 'Llegamos al podólogo', i: '', ico: 'footprints',
+      txt: () => `Llegamos a la consulta del podólogo. El podólogo cuida los pies.`,
+      d: (c) => calle('cpod', localT(90, '#e0f2f1', '#00796b', 'PODÓLOGO', 'footprints'), c),
+    },
+    pod_zapatos: {
+      t: 'Me quito los zapatos y los calcetines', i: '', ico: 'footprints',
+      txt: (c) => `${quien(c)} se quita los zapatos y los calcetines. Los deja al lado.`,
+      d: (c) => pared('#e0f2f1', '#cfd8dc') + ventana(580, 80) + grupo(c, [150, 70], 1.1, { boca: 'sonrisa' }) + sentadoP(conDescalzo(c)) + zapatosSuelo(c, 410) + bocadillo(470, 250, 'pies descalzos', 200),
+    },
+    pod_sillon: {
+      t: 'El sillón con los pies en alto', i: '', ico: 'armchair',
+      txt: (c) => `${quien(c)} se sienta en un sillón largo, con las piernas estiradas. Los pies quedan en alto para verlos bien.`,
+      d: (c) => podo(c, { to: (cx, o) => { const p = pieT(cx, o); return [p[0] + 70, p[1] - 50]; }, instrumento: () => '', encima: () => bocadillo(570, 80, 'piernas estiradas', 220) }),
+    },
+    pod_mira: {
+      t: 'Miran los pies', i: '', ico: 'eye',
+      txt: () => `Miran los pies y los tocan con guantes: los dedos, las uñas y la planta. Preguntan si algo duele.`,
+      d: (c) => podo(c, { to: (cx, o) => { const p = pieT(cx, o); return [p[0] + 12, p[1] - 14]; }, animMano: 'aprieta', instrumento: () => '', encima: () => bocadillo(570, 80, '¿duele algo?', 180) }),
+    },
+    pod_unas: {
+      t: 'Cortan las uñas', i: '', ico: 'scissors',
+      txt: () => `Cortan las uñas con un alicate pequeño. Hace «clac». Cortar la uña no duele. Hay que tener el pie quieto.`,
+      d: (c) => podo(c, { instrumento: (to, m, cx) => tijeras(m, [to[0] - 30, to[1] + 26], '#00897b'), encima: () => ruidito(520, 90, 'clac', '#00796b') + rotulo(520, 134, 'no duele', '#27ae60', '1;1', '0;1', 4, 30) }),
+    },
+    pod_lima: {
+      t: 'Liman las uñas', i: '', ico: 'zap',
+      txt: () => `Liman las uñas con una lima o con un torno pequeño que da vueltas. Vibra, hace ruido y hace cosquillas.`,
+      d: (c) => podo(c, { instrumento: (to, m) => hacia(m, [to[0] - 30, to[1] + 26], (L) => `<g><rect x="-6" y="-6" width="${(L - 2).toFixed(1)}" height="12" rx="6" fill="#eceff1" stroke="#90a4ae" stroke-width="2"/><g transform="translate(${L.toFixed(1)},0)"><circle r="6" fill="#ffb74d"/><path d="M -6 0 L 6 0 M 0 -6 L 0 6" stroke="#fff" stroke-width="2">${mueve('0;360', '0;1', 0.5, 'rotate')}</path></g>${vibra}</g>`),
+        encima: () => ruido('zzzz', '#78909c', 470, 1.2, 70) + rotulo(520, 160, 'cosquillas', '#26a69a', '1;1', '0;1', 4, 28) }),
+    },
+    pod_durezas: {
+      t: 'Quitan las durezas', i: '', ico: 'hand',
+      txt: () => `Si hay piel dura, la quitan poco a poco. Se nota que rascan, pero no duele. Si molesta, se dice y paran.`,
+      d: (c) => podo(c, { animMano: 'frota', instrumento: (to, m) => hacia(m, [to[0] - 30, to[1] + 26], (L) => `<rect x="-6" y="-5" width="${(L + 10).toFixed(1)}" height="10" rx="4" fill="#bcaaa4" stroke="#8d6e63" stroke-width="2"/><rect x="${(L - 16).toFixed(1)}" y="-5" width="26" height="10" rx="4" fill="#8d6e63"/>`),
+        encima: () => bocadillo(570, 80, 'poco a poco', 180) }),
+    },
+    pod_crema: {
+      t: 'La crema', i: '', ico: 'droplets',
+      txt: () => `Ponen crema en los pies y dan un masaje suave. La crema está fresquita.`,
+      d: (c) => podo(c, { to: (cx, o) => { const p = pieT(cx, o); return [p[0] + 10, p[1] - 10]; }, animMano: 'frota',
+        paciente: (cx, o) => { const p = pieT(cx, o); return `<ellipse cx="${p[0] + 2}" cy="${p[1]}" rx="9" ry="13" fill="#fff" opacity="0.85"/>`; }, instrumento: () => '',
+        fondo: `<g transform="translate(640,236)"><rect x="-16" y="-44" width="32" height="50" rx="8" fill="#fff" stroke="#80cbc4" stroke-width="3"/><rect x="-9" y="-56" width="18" height="13" rx="3" fill="#26a69a"/></g>`,
+        encima: () => `<g class="a-flota">${ICO.en('snowflake', 500, 92, 36, '#4fa3e0', '#fff')}</g>` + rotulo(530, 104, 'fresquita', '#1e88e5', '1;1', '0;1', 3, 32) }),
+    },
+    pod_calcetines: {
+      t: 'Me pongo los calcetines', i: '', ico: 'footprints',
+      txt: (c) => `${quien(c)} se pone los calcetines y los zapatos.`,
+      d: (c) => pared('#e0f2f1', '#cfd8dc') + ventana(580, 80) + grupo(c, [150, 70], 1.1, { boca: 'sonrisa' }) + sentadoP(c, { boca: 'feliz' }) + bocadillo(470, 250, 'zapatos puestos', 210),
+    },
+    pod_fin: {
+      t: '¡Pies cuidados!', i: '', ico: 'star',
+      txt: () => `¡Ya está! Los pies están limpios y cuidados. Ahora se anda mejor.`,
+      d: (c) => pared('#e0f2f1', '#cfd8dc') + ventana(580, 80) + estrellas() + felices(c, 320) + rotulo(230, 110, dos(c, '¡muy bien!', '¡hecho!'), '#27ae60', '1;1', '0;1', 4, 44),
+    },
+    // ----- Ginecología -----
+    gin_habla: {
+      t: 'Hablamos con la ginecóloga', i: '', ico: 'stethoscope',
+      txt: () => `Primero hablamos en la consulta, con la ropa puesta. ${GinN} hace preguntas: cuándo vino la última regla, si duele, si hay alguna duda. Se puede contestar despacio.`,
+      d: (c) => E.consulta.d(c) + bocadillo(400, 40, 'primero hablamos', 230),
+    },
+    gin_control: {
+      t: 'Yo decido', i: '', ico: 'hand',
+      txt: (c) => `${quien(c)} puede decir «para» en cualquier momento, y paran. Puede estar acompañada de alguien de confianza todo el tiempo. ${GinN} explica cada cosa antes de hacerla.`,
+      d: (c) => pared('#fce4ec', '#cfd8dc') + grupo(c, [150, 70], 1.1, { boca: 'sonrisa' }) + sentadoP(c) + icoFila([['hand', '#e53935'], ['users', '#8e24aa'], ['ear', '#1e88e5']], 450, 150, 135, 64) +
+        [['para', 450], ['acompañada', 585], ['me explican', 720]].map(([t, x]) => `<text x="${x}" y="226" text-anchor="middle" font-size="19" font-weight="800" fill="#37474f" font-family="system-ui">${t}</text>`).join('') + bocadillo(600, 300, 'puedo decir «para»', 240),
+    },
+    gin_biombo: {
+      t: 'Me cambio detrás del biombo', i: '', ico: 'shirt',
+      txt: (c) => `${quien(c)} se cambia detrás de un biombo o de una cortina. Nadie mira. Se quita la ropa de cintura para abajo y se tapa con una bata o con una sábana.`,
+      d: (c) => pared('#fce4ec', '#cfd8dc') + bataColgada(520) + per(c.prota, 300, 1.25, { boca: 'sonrisa' }) + biombo(300, hombrosY(c.prota, 1.25) - 4) + grupo(c, [660, 740], 1.05, { boca: 'sonrisa' }) + bocadillo(560, 50, 'nadie mira', 170),
+    },
+    gin_camilla: {
+      t: 'Me tumbo en la camilla', i: '', ico: 'bed',
+      txt: (c) => `${quien(c)} se tumba en la camilla, tapada con la sábana. Las piernas quedan apoyadas en unos soportes. ${GinN} se sienta a los pies de la camilla.`,
+      d: (c) => ginSala(c, { encima: bocadillo(400, 60, 'tapada con la sábana', 260) }),
+    },
+    gin_eco: {
+      t: 'Ecografía por la barriga', i: '', ico: 'activity',
+      txt: () => `Ponen un gel frío en la barriga y pasan un aparato por encima. En la pantalla se ve cómo está todo por dentro. No duele.`,
+      d: (c) => { const cc = conPijama(c); return salaTumbado(cc, { pared: '#f3e5f5', to: (cx, o) => barrigaT(cx, o), fondo: monitor(150, 40, abanico(150, 40)),
+        paciente: (cx, o) => { const b = barrigaT(cx, o); return sabanaT(cx, 0.16, false) + `<ellipse cx="${b[0]}" cy="${b[1]}" rx="20" ry="11" fill="#b3e5fc" opacity="0.9"/>`; },
+        instrumento: sonda, encima: () => `<g class="a-flota">${ICO.en('snowflake', 520, 92, 36, '#4fa3e0', '#fff')}</g>` + rotulo(550, 104, 'gel frío', '#1e88e5', '1;1', '0;1', 3, 32) }); },
+    },
+    gin_explora: {
+      t: 'La exploración', i: '', ico: 'wind',
+      txt: () => `${GinN} avisa antes de empezar. Se nota presión, pero no debe doler. Respirar hondo y despacio ayuda. Si duele, se dice y para.`,
+      d: (c) => ginSala(c, { mano: [150, 318], encima: bocadillo(400, 50, 'respiro hondo', 200) + rotulo(300, 150, 'se nota presión', '#8e24aa', '1;1', '0;1', 4, 28) + (() => { const f = caraT(conPijama(c), {}); return aire([f[0] + 40, f[1] - 62], 3); })() }),
+    },
+    gin_cito: {
+      t: 'La citología', i: '', ico: 'hourglass',
+      txt: () => `A veces hacen una citología: con un bastoncillo cogen una muestra pequeña. Dura unos segundos. Puede molestar un poco. No siempre se hace.`,
+      d: (c) => ginSala(c, { mano: [150, 318], fondo: reloj(640, 110),
+        encima: `<g transform="translate(330,70)"><line x1="0" y1="0" x2="120" y2="0" stroke="#bcaaa4" stroke-width="5" stroke-linecap="round"/><ellipse cx="126" cy="0" rx="12" ry="7" fill="#fff" stroke="#cfd8dc" stroke-width="2.5"/></g>` + rotulo(330, 130, 'unos segundos', '#8e24aa', '1;1', '0;1', 4, 28) }),
+    },
+    gin_viste: {
+      t: 'Me visto', i: '', ico: 'shirt',
+      txt: (c) => `Ya ha terminado. ${quien(c)} se viste detrás del biombo, con calma.`,
+      d: (c) => pared('#fce4ec', '#cfd8dc') + bataColgada(560) + biombo(170, 190) + per(c.prota, 370, 1.25, { boca: 'feliz' }) + grupo(c, [660, 740], 1.05, { boca: 'sonrisa' }) + rotulo(420, 70, 'ya ha terminado', '#27ae60', '1;1', '0;1', 4, 32),
+    },
+    gin_resultado: {
+      t: 'Hablamos de cómo ha ido', i: '', ico: 'file-text',
+      txt: () => `Con la ropa puesta, ${ginN} explica lo que ha visto. Es buen momento para hacer preguntas. Algunos resultados llegan unos días después.`,
+      d: (c) => E.consulta.d(c) + bocadillo(400, 40, '¿tienes preguntas?', 240),
+    },
+    gin_fin: {
+      t: '¡Revisión hecha!', i: '', ico: 'star',
+      txt: (c) => `¡Ya está! ${quien(c)} ha hecho su revisión. Ha cuidado de su salud.`,
+      d: (c) => pared('#fce4ec', '#cfd8dc') + ventana(580, 80) + estrellas() + felices(c, 320) + rotulo(230, 110, '¡hecho!', '#27ae60', '1;1', '0;1', 4, 44),
+    },
+    // ----- Comisaría: contar lo que ha pasado (denuncia) -----
+    com_llega: {
+      t: 'Llegamos a la comisaría', i: '', ico: 'shield-check',
+      txt: () => `Llegamos a la comisaría de policía. Tiene un rótulo que dice POLICÍA y una bandera. La policía está para ayudar.`,
+      d: (c) => calle('ccom', comisariaD(70), c),
+    },
+    com_entrada: {
+      t: 'El agente de la entrada', i: '', ico: 'door-open',
+      txt: () => `En la entrada hay un agente de policía. Pregunta a qué venimos. Le decimos: «Venimos a contar una cosa que ha pasado».`,
+      d: (c) => atiende(c, AGEN, { poseP: 'pie', kp: 1.2, pie: true, quieto: true, sx: 590, brazoS: 'saluda', pared: '#e8eaf6', fondo: `<rect x="660" y="120" width="110" height="320" fill="#90a4ae"/><rect x="668" y="128" width="94" height="312" fill="#cfd8dc"/>`, encima: () => bocadillo(560, 40, '¿a qué venís?', 190) }),
+    },
+    com_dni: {
+      t: 'Enseño el DNI', i: '', ico: 'user-round',
+      txt: (c) => `El agente pide el DNI. ${quien(c)} se lo enseña. El agente lo mira y lo devuelve.`,
+      d: (c) => atiende(c, AGEN, { poseP: 'pie', kp: 1.2, pie: true, brazoP: 'extendido', pared: '#e8eaf6', agarre: [44, 0], instrumento: (o) => carne(o[0] + 22, o[1] - 4), encima: () => bocadillo(470, 40, 'el DNI, por favor', 230) }),
+    },
+    com_espera: {
+      t: 'Esperamos en la sala', i: '', ico: 'hourglass',
+      txt: () => `Esperamos sentados en la sala. Puede haber más gente. A veces hay que esperar bastante.`,
+      d: (c) => salaEspera(c, { pared: '#e8eaf6', col: '#5c6bc0', fondo: ICO.en('shield-check', 600, 110, 70, '#12305c', '#ffffff') }),
+    },
+    com_llama: {
+      t: 'Nos llama un agente', i: '', ico: 'door-open',
+      txt: (c) => `Un agente dice el nombre de ${quien(c)}. Vamos con él a un despacho. Puede entrar también la persona que acompaña.`,
+      d: (c) => atiende(c, AGEN, { poseP: 'pie', kp: 1.2, pie: true, quieto: true, sx: 560, brazoS: 'saluda', pared: '#e8eaf6', fondo: `<rect x="640" y="110" width="130" height="330" fill="#8d6e63"/><rect x="650" y="120" width="110" height="320" fill="#fff8e1"/><rect x="640" y="110" width="44" height="330" fill="#a1887f"/>`, encima: () => bocadillo(540, 40, 'ya puedes pasar', 210) }),
+    },
+    com_cuenta: {
+      t: 'Cuento lo que ha pasado', i: '', ico: 'pencil',
+      txt: (c) => `El agente pregunta qué ha pasado y lo escribe en el ordenador. ${quien(c)} cuenta lo que recuerda. No ha hecho nada malo por contarlo.`,
+      d: (c) => atiende(c, AGEN, { quieto: true, mesa: true, pared: '#e8eaf6', encima: () => bocadillo(560, 40, '¿qué ha pasado?', 210) + ruidito(670, 262, 'tac tac', '#546e7a') }),
+    },
+    com_como: {
+      t: 'Puedo contarlo a mi manera', i: '', ico: 'images',
+      txt: () => `Se puede contar hablando, señalando, escribiendo, dibujando o con los pictogramas de SAAC Pol. Si no se sabe algo, se dice «no lo sé».`,
+      d: (c) => atiende(c, AGEN, { quieto: true, mesa: true, pared: '#e8eaf6', encima: () => icoFila([['volume-2', '#1e88e5'], ['hand', '#e67e22'], ['pencil', '#27ae60'], ['images', '#8e24aa']], 170, 70, 100, 50) }),
+    },
+    com_descanso: {
+      t: 'Puedo pedir un descanso', i: '', ico: 'pause',
+      txt: (c) => `${quien(c)} puede tardar lo que necesite. Puede pedir parar un rato, beber agua o ir al baño.`,
+      d: (c) => atiende(c, AGEN, { quieto: true, mesa: true, pared: '#e8eaf6', fondo: reloj(720, 90), encima: () => icoFila([['pause', '#e67e22'], ['cup-soda', '#00897b'], ['toilet', '#1e88e5']], 200, 70, 110, 54) }),
+    },
+    com_lee: {
+      t: 'Leemos lo que ha escrito', i: '', ico: 'file-text',
+      txt: () => `El agente enseña lo que ha escrito, o lo lee en voz alta. Si algo no está bien, se dice y lo cambia.`,
+      d: (c) => atiende(c, AGEN, { mesa: true, pared: '#e8eaf6', objetivo: (cx) => { const h = cabP(cx); return [h.x + h.tw + 70, h.ys + 10]; }, agarre: [26, 20], instrumento: (o) => papel(o[0], o[1], 1.5), encima: () => bocadillo(560, 40, '¿está bien así?', 210) }),
+    },
+    com_firma: {
+      t: 'Firmo', i: '', ico: 'pencil',
+      txt: (c) => `Cuando está bien, ${quien(c)} firma en el papel. Firmar es escribir su nombre o hacer su firma.`,
+      d: (c) => atiende(c, AGEN, { mesa: true, pared: '#e8eaf6', brazoP: 'extendido', agarre: [52, 26], instrumento: (o) => papel(o[0] + 24, o[1] + 6, 1.35, true) + boli(o) }),
+    },
+    com_copia: {
+      t: 'Me dan una copia', i: '', ico: 'file-text',
+      txt: () => `El agente da una copia en papel. Es para guardarla en casa.`,
+      d: (c) => atiende(c, AGEN, { mesa: true, pared: '#e8eaf6', brazoP: 'extendido', agarre: [50, 0], instrumento: (o) => papel(o[0] + 24, o[1] - 6, 1.2), encima: () => bocadillo(560, 40, 'tu copia', 150) }),
+    },
+    com_fin: {
+      t: '¡Ya está contado!', i: '', ico: 'star',
+      txt: (c) => `¡Ya está! ${quien(c)} ha contado lo que pasó. Ha hecho lo correcto. Ahora volvemos a casa.`,
+      d: (c) => calle('ccof', comisariaD(70), c, true) + [[330, 70], [530, 60], [740, 170]].map(([x, y], i) => `<g class="a-chispa" style="animation-delay:${i * 0.3}s">${estrellaD(x, y, 16)}</g>`).join('') + rotulo(100, 100, '¡hecho!', '#27ae60', '1;1', '0;1', 4, 44),
+    },
+    // ----- DNI o pasaporte -----
+    dni_cita: {
+      t: 'Pedimos cita', i: '', ico: 'calendar',
+      txt: () => `Para hacer el DNI o el pasaporte hay que pedir cita antes, por internet o por teléfono. La cita tiene un día y una hora.`,
+      d: (c) => pared('#fff8e1', '#d7c4a8') + ventana(80, 80) + ICO.en('calendar', 520, 150, 90, '#1565c0', '#ffffff') + ICO.en('smartphone', 680, 150, 70, '#37474f', '#ffffff') + ICO.en('clock', 600, 290, 60, '#e67e22', '#ffffff') + familia(c, 280, 1.15),
+    },
+    dni_papeles: {
+      t: 'Preparamos la foto y los papeles', i: '', ico: 'camera',
+      txt: () => `Hay que llevar una foto de carné reciente y los papeles que piden. Si ya hay un DNI antiguo, también se lleva.`,
+      d: (c) => pared('#fff8e1', '#d7c4a8') + ventana(80, 80) + mesaD(590) + `<g transform="translate(520,292)"><rect x="-22" y="-28" width="44" height="56" rx="3" fill="#fff" stroke="#90a4ae" stroke-width="3"/><circle cx="0" cy="-6" r="10" fill="#78909c"/><path d="M -15 22 q 15 -22 30 0 Z" fill="#78909c"/></g>` + papel(600, 290, 1.3) + carne(680, 306, 1.2) + familia(c, 260, 1.15),
+    },
+    dni_llega: {
+      t: 'Llegamos a la oficina del DNI', i: '', ico: 'map-pin',
+      txt: () => `Llegamos a la oficina del DNI y del pasaporte. Está en una comisaría de policía.`,
+      d: (c) => calle('cdni', comisariaD(70, `<rect x="104" y="340" width="76" height="60" rx="6" fill="#fff" stroke="#1565c0" stroke-width="3"/><text x="142" y="366" text-anchor="middle" font-size="19" font-weight="900" fill="#1565c0" font-family="system-ui">DNI</text>${carne(142, 384, 0.55)}`), c),
+    },
+    dni_turno: {
+      t: 'Esperamos el turno', i: '', ico: 'hourglass',
+      txt: () => `Esperamos sentados. En una pantalla salen letras y números. Cuando sale el nuestro, nos toca.`,
+      d: (c) => salaEspera(c, { pared: '#e8eaf6', col: '#5c6bc0', fondo: pantallaTurno('D 07') }),
+    },
+    dni_mesa: {
+      t: 'Nos sentamos en la mesa', i: '', ico: 'armchair',
+      txt: () => `Nos sentamos en la mesa. La persona que atiende saluda y pregunta el nombre.`,
+      d: (c) => atiende(c, FUNC, { quieto: true, mesa: true, brazoS: 'saluda', pared: '#e8eaf6', encima: () => bocadillo(560, 40, 'buenos días', 170) }),
+    },
+    dni_entrega: {
+      t: 'Doy la foto y los papeles', i: '', ico: 'camera',
+      txt: (c) => `${quien(c)} entrega la foto y los papeles. La persona que atiende los mira y escribe en el ordenador.`,
+      d: (c) => atiende(c, FUNC, { mesa: true, pared: '#e8eaf6', brazoP: 'extendido', agarre: [52, 0], instrumento: (o) => papel(o[0] + 28, o[1] - 8, 1.1) + `<g transform="translate(${o[0] + 12},${o[1] + 2})"><rect x="-11" y="-14" width="22" height="28" rx="2" fill="#fff" stroke="#90a4ae" stroke-width="2"/><circle cx="0" cy="-3" r="5" fill="#78909c"/><path d="M -8 11 q 8 -12 16 0 Z" fill="#78909c"/></g>` }),
+    },
+    dni_huella: {
+      t: 'Las huellas de los dedos', i: '', ico: 'hand',
+      txt: (c) => `${quien(c)} pone un dedo sobre un cristal pequeño con luz. Después pone el dedo de la otra mano. No duele y no mancha.`,
+      d: (c) => atiende(c, FUNC, { quieto: true, mesa: true, pared: '#e8eaf6', brazoP: 'extendido',
+        paciente: (o) => `<rect x="${o[0] - 22}" y="${o[1] + 8}" width="50" height="18" rx="5" fill="#37474f"/><rect x="${o[0] - 14}" y="${o[1] + 4}" width="34" height="8" rx="3" fill="#69f0ae"><animate attributeName="opacity" values="0.5;1;0.5" dur="1.4s" repeatCount="indefinite"/></rect><rect x="${o[0] - 2}" y="${o[1] + 26}" width="10" height="${S - o[1] - 26}" fill="#90a4ae"/>`,
+        encima: () => bocadillo(540, 40, 'un dedo y luego el otro', 280) + rotulo(150, 90, 'no duele', '#27ae60', '1;1', '0;1', 4, 30) }),
+    },
+    dni_firma: {
+      t: 'Firmo en la tableta', i: '', ico: 'pencil',
+      txt: (c) => `${quien(c)} firma con un lápiz especial en una tableta. La firma sale en la pantalla.`,
+      d: (c) => atiende(c, FUNC, { mesa: true, pared: '#e8eaf6', brazoP: 'extendido', agarre: [72, 26],
+        instrumento: (o) => `<g transform="translate(${o[0] + 34},${o[1] + 10})"><rect x="-38" y="-26" width="76" height="52" rx="6" fill="#263238"/><rect x="-32" y="-20" width="64" height="40" rx="2" fill="#fff"/>${garabato(-4, 6)}</g>` + boli(o) }),
+    },
+    dni_paga: {
+      t: 'Pagamos', i: '', ico: 'circle-check',
+      txt: () => `Hay que pagar. Se paga con tarjeta o con dinero.`,
+      d: (c) => atiende(c, FUNC, { mesa: true, pared: '#e8eaf6', brazoP: 'extendido', agarre: [62, 6],
+        instrumento: (o, m) => `<g transform="translate(${m[0] - 22},${m[1] - 6})"><rect x="-17" y="-26" width="34" height="52" rx="5" fill="#37474f"/><rect x="-12" y="-21" width="24" height="14" rx="2" fill="#b2dfdb"/>${[0, 1, 2].map((r) => [0, 1, 2].map((q) => `<rect x="${-11 + q * 8}" y="${-2 + r * 8}" width="6" height="5" rx="1" fill="#90a4ae"/>`).join('')).join('')}</g>` +
+          `<g transform="translate(${o[0] + 6},${o[1] - 4}) rotate(-12)"><rect x="-17" y="-11" width="34" height="22" rx="3" fill="#1e88e5"/><rect x="-17" y="-5" width="34" height="5" fill="#0d47a1"/></g>`,
+        encima: () => ruidito(430, 150, 'pip', '#43a047') }),
+    },
+    dni_espera: {
+      t: 'Esperamos un momento', i: '', ico: 'clock',
+      txt: () => `Esperamos un momento mientras se hace el documento. Tarda unos minutos.`,
+      d: (c) => atiende(c, FUNC, { quieto: true, mesa: true, pared: '#e8eaf6', fondo: reloj(430, 110), encima: () => bocadillo(600, 40, 'un momento', 170) +
+        `<rect x="484" y="318" width="74" height="32" rx="5" fill="#546e7a"/><g>${carne(521, 322, 0.7)}${mueve('0 12;0 -26;0 -26', '0;0.7;1', 4)}</g><rect x="484" y="328" width="74" height="22" rx="5" fill="#455a64"/>` }),
+    },
+    dni_nuevo: {
+      t: '¡Documento nuevo!', i: '', ico: 'star',
+      txt: () => `¡Ya está! Nos dan el DNI o el pasaporte nuevo. Hay que guardarlo bien.`,
+      d: (c) => atiende(c, FUNC, { mesa: true, pared: '#e8eaf6', brazoP: 'extendido', boca: 'feliz', agarre: [50, 0], instrumento: (o) => carne(o[0] + 24, o[1] - 6, 1.15), encima: () => estrellas() + rotulo(160, 110, '¡hecho!', '#27ae60', '1;1', '0;1', 4, 44) }),
+    },
+  });
+
   const PLANTILLAS = [
     { id: 'analitica', t: 'Análisis de sangre', i: '🩸', pasos: ['casa_salir', 'coche_ida', 'llegada', 'espera', 'sangre', 'desayuno', 'coche_vuelta', 'casa_llegar'] },
     { id: 'revision', t: 'Revisión con el médico', i: '🩺', pasos: ['casa_salir', 'coche_ida', 'llegada', 'espera', 'consulta', 'peso', 'auscultacion', 'boca', 'oidos', 'coche_vuelta', 'casa_llegar'] },
@@ -1264,6 +1679,14 @@
     { id: 'p_escayola', proc: true, t: 'Poner la escayola', i: '', ico: 'bone', pasos: ['espera', 'esy_mira', 'esy_media', 'esy_algodon', 'esy_venda', 'esy_seca', 'esy_fin', 'esy_cuidar'] },
     { id: 'p_quitaesc', proc: true, t: 'Quitar la escayola', i: '', ico: 'volume-2', pasos: ['espera', 'esy_sierra', 'esy_sin'] },
     { id: 'p_anestesia', proc: true, t: 'Anestesia: dormir y despertar', i: '', ico: 'moon', pasos: ['an_ayuno', 'an_pijama', 'an_cama', 'an_via', 'an_sala', 'an_pegatinas', 'an_mascarilla', 'an_duermo', 'an_despierto', 'an_raro', 'an_avisar', 'an_beber', 'an_fin'] },
+    { id: 'peluqueria', t: 'Peluquería: cortar el pelo', i: '', ico: 'scissors', pasos: ['casa_salir', 'coche_ida', 'pel_llega', 'pel_espera', 'pel_sillon', 'pel_capa', 'pel_moja', 'pel_peine', 'pel_tijeras', 'pel_maquina', 'pel_cepillo', 'pel_secador', 'pel_espejo', 'pel_fin', 'coche_vuelta', 'casa_llegar'] },
+    { id: 'podologo', t: 'Podólogo', i: '', ico: 'footprints', pasos: ['casa_salir', 'coche_ida', 'pod_llega', 'pod_zapatos', 'pod_sillon', 'pod_mira', 'pod_unas', 'pod_lima', 'pod_durezas', 'pod_crema', 'pod_calcetines', 'pod_fin', 'coche_vuelta', 'casa_llegar'] },
+    { id: 'ginecologia', t: 'Ginecología: revisión', i: '', ico: 'stethoscope', pasos: ['casa_salir', 'coche_ida', 'llegada', 'espera', 'gin_habla', 'gin_control', 'gin_biombo', 'gin_camilla', 'gin_eco', 'gin_explora', 'gin_cito', 'gin_viste', 'gin_resultado', 'gin_fin', 'coche_vuelta', 'casa_llegar'] },
+    { id: 'comisaria', pol: true, t: 'Comisaría: contar lo que ha pasado', i: '', ico: 'shield-check', pasos: ['casa_salir', 'coche_ida', 'com_llega', 'com_entrada', 'com_dni', 'com_espera', 'com_llama', 'com_cuenta', 'com_como', 'com_descanso', 'com_lee', 'com_firma', 'com_copia', 'com_fin', 'coche_vuelta', 'casa_llegar'] },
+    { id: 'dni', pol: true, t: 'Sacar el DNI o el pasaporte', i: '', ico: 'user-round', pasos: ['dni_cita', 'dni_papeles', 'casa_salir', 'coche_ida', 'dni_llega', 'dni_turno', 'dni_mesa', 'dni_entrega', 'dni_huella', 'dni_firma', 'dni_paga', 'dni_espera', 'dni_nuevo', 'coche_vuelta', 'casa_llegar'] },
+    { id: 'p_peluqueria', proc: true, t: 'Cortar el pelo', i: '', ico: 'scissors', pasos: ['pel_espera', 'pel_sillon', 'pel_capa', 'pel_moja', 'pel_peine', 'pel_tijeras', 'pel_maquina', 'pel_cepillo', 'pel_secador', 'pel_espejo', 'pel_fin'] },
+    { id: 'p_podologo', proc: true, t: 'Podólogo', i: '', ico: 'footprints', pasos: ['pod_zapatos', 'pod_sillon', 'pod_mira', 'pod_unas', 'pod_lima', 'pod_durezas', 'pod_crema', 'pod_calcetines', 'pod_fin'] },
+    { id: 'p_gine', proc: true, t: 'Revisión de ginecología', i: '', ico: 'stethoscope', pasos: ['espera', 'gin_habla', 'gin_control', 'gin_biombo', 'gin_camilla', 'gin_eco', 'gin_explora', 'gin_cito', 'gin_viste', 'gin_resultado', 'gin_fin'] },
     { id: 'libre', t: 'Empezar de cero', i: '✏️', pasos: ['casa_salir', 'coche_ida', 'llegada'] },
   ];
 
@@ -1298,6 +1721,11 @@
     ['Escayola paso a paso', ['esy_mira', 'esy_media', 'esy_algodon', 'esy_venda', 'esy_seca', 'esy_fin', 'esy_cuidar', 'esy_sierra', 'esy_sin']],
     ['Anestesia: dormir y despertar', ['an_ayuno', 'an_pijama', 'an_cama', 'an_via', 'an_sala', 'an_pegatinas', 'an_mascarilla', 'an_duermo', 'an_despierto', 'an_raro', 'an_avisar', 'an_beber', 'an_fin']],
     ['Sacar sangre paso a paso', ['san_sienta', 'san_goma', 'san_limpia', 'san_pincha', 'san_tubos', 'san_algodon', 'san_tirita']],
+    ['Peluquería paso a paso', ['pel_llega', 'pel_espera', 'pel_sillon', 'pel_capa', 'pel_moja', 'pel_peine', 'pel_tijeras', 'pel_maquina', 'pel_cepillo', 'pel_secador', 'pel_espejo', 'pel_fin']],
+    ['Podólogo paso a paso', ['pod_llega', 'pod_zapatos', 'pod_sillon', 'pod_mira', 'pod_unas', 'pod_lima', 'pod_durezas', 'pod_crema', 'pod_calcetines', 'pod_fin']],
+    ['Ginecología paso a paso', ['gin_habla', 'gin_control', 'gin_biombo', 'gin_camilla', 'gin_eco', 'gin_explora', 'gin_cito', 'gin_viste', 'gin_resultado', 'gin_fin']],
+    ['En comisaría: contar lo que ha pasado', ['com_llega', 'com_entrada', 'com_dni', 'com_espera', 'com_llama', 'com_cuenta', 'com_como', 'com_descanso', 'com_lee', 'com_firma', 'com_copia', 'com_fin']],
+    ['DNI o pasaporte paso a paso', ['dni_cita', 'dni_papeles', 'dni_llega', 'dni_turno', 'dni_mesa', 'dni_entrega', 'dni_huella', 'dni_firma', 'dni_paga', 'dni_espera', 'dni_nuevo']],
   ];
   const dentro = new Set(GRUPOS.flatMap((g) => g[1]));
   const resto = Object.keys(E).filter((k) => !dentro.has(k) && !E[k].desp);

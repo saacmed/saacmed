@@ -264,12 +264,13 @@
   };
 
   // ------- Crear / editar historia -------
+  const OTRAS = ['peluqueria', 'podologo'];
   let borrador = null;
   V.crear = (id) => {
     if (id) borrador = JSON.parse(JSON.stringify(st.historias.find((h) => h.id === id) || null));
     if (!borrador) {
       return `<h1>¿Qué va a pasar?</h1><p class="sub">Elige un modelo. Después puedes quitar, añadir y cambiar pasos.</p>
-        ${[['Visitas completas', 'De casa al hospital y vuelta.', ESC.PLANTILLAS.filter((p) => !p.proc)], ['Procedimientos paso a paso', 'Qué pasa exactamente en cada prueba: la ropa, respirar, el palito, la goma…', ESC.PLANTILLAS.filter((p) => p.proc)]].map(([tt, sub, ps]) => `<h2 class="sec-modelos">${tt}</h2><p class="sub">${sub}</p>
+        ${[['Visitas completas', 'De casa al hospital y vuelta.', ESC.PLANTILLAS.filter((p) => !p.proc && !p.pol && !OTRAS.includes(p.id))], ['Cuidados y otras visitas', 'Peluquería, podólogo… de casa al sitio y vuelta.', ESC.PLANTILLAS.filter((p) => OTRAS.includes(p.id))], ['Policía y trámites', 'Ir a comisaría a contar lo que ha pasado, o a sacar el DNI o el pasaporte.', ESC.PLANTILLAS.filter((p) => p.pol)], ['Procedimientos paso a paso', 'Qué pasa exactamente en cada prueba: la ropa, respirar, el palito, la goma…', ESC.PLANTILLAS.filter((p) => p.proc)]].map(([tt, sub, ps]) => `<h2 class="sec-modelos">${tt}</h2><p class="sub">${sub}</p>
         <div class="rejilla modelos">${ps.map((p) => {
           const comunes = ['casa_salir', 'coche_ida', 'llegada', 'espera', 'coche_vuelta', 'casa_llegar', 'desayuno', 'consulta'];
           const clave = p.pasos.find((k) => !comunes.includes(k)) || 'casa_salir';
@@ -305,9 +306,34 @@
     if (!st.historias.length) return `<h1>Mis historias</h1><div class="vacio"><div class="mini">${ESC.svg('casa_salir', contexto())}</div><div><b>Aún no hay ninguna historia guardada</b><p class="sub">Crea la primera: eliges qué va a pasar en el médico y ${esc(contexto().prota.nombre)} lo ve paso a paso, de casa a casa.</p><button class="btn pri gordo" onclick="location.hash='#crear'">${ICO.h('plus', 22)}Crear la primera</button></div></div>${infs}`;
     return `<h1>Mis historias</h1><div class="rejilla">${st.historias.map((h) => {
       const ctx = contexto(h);
-      return `<div class="tarjeta"><div class="mini">${ESC.svg(h.pasos[Math.min(4, h.pasos.length - 1)].e, ctx)}</div><b>${esc(h.titulo)}</b><small>${esc(ctx.hosp.nombre)} · ${h.pasos.length} pasos</small>
-        <div class="fila" style="margin-top:10px"><button class="btn pri peq" onclick="ANT.ver('${h.id}')">${ICO.h('play', 20)}Ver</button><button class="btn peq" onclick="location.hash='#crear/${h.id}'">${ICO.h('pencil', 20)}Cambiar</button>${window.VIDEO ? (() => { const e = VIDEO.estadoHistoria(h); return `<button class="btn peq" onclick="location.hash='#video/${h.id}'">${ICO.h('clapperboard', 20)}Vídeo${e.listos ? ` · ${e.listos}/${h.pasos.length}` : e.haciendo ? ' · haciéndose' : ''}</button>`; })() : ''}<button class="btn peq" id="bh-${h.id}" onclick="ANT.borrarHistoria('${h.id}')" aria-label="Borrar">${ICO.h('trash-2', 20)}</button></div></div>`;
+      return `<div class="tarjeta"><div class="mini">${ESC.svg(h.pasos[Math.min(4, h.pasos.length - 1)].e, ctx)}</div><b>${esc(h.titulo)}</b><small>${h.sinHosp ? '' : esc(ctx.hosp.nombre) + ' · '}${h.pasos.length} pasos</small>
+        <div class="fila" style="margin-top:10px"><button class="btn pri peq" onclick="ANT.ver('${h.id}')">${ICO.h('play', 20)}Ver</button><button class="btn peq" onclick="location.hash='#crear/${h.id}'">${ICO.h('pencil', 20)}Cambiar</button>${window.VIDEO ? (() => { const e = VIDEO.estadoHistoria(h); return `<button class="btn peq" onclick="location.hash='#video/${h.id}'">${ICO.h('clapperboard', 20)}Vídeo${e.listos ? ` · ${e.listos}/${h.pasos.length}` : e.haciendo ? ' · haciéndose' : ''}</button>`; })() : ''}<button class="btn peq" id="bc-${h.id}" onclick="ANT.compartir('${h.id}')">${ICO.h('share-2', 20)}Compartir</button><button class="btn peq" id="bh-${h.id}" onclick="ANT.borrarHistoria('${h.id}')" aria-label="Borrar">${ICO.h('trash-2', 20)}</button></div></div>`;
     }).join('')}</div>${infs}`;
+  };
+
+  // ---------------- Compartir historias ----------------
+  // La historia viaja dentro del propio enlace (tras la #): no pasa por ningún servidor. Van el título, los pasos y los textos cambiados;
+  // no van personajes, fotos ni datos de nadie: quien la recibe la ve con su propio protagonista.
+  const b64 = { a: (t) => btoa(String.fromCharCode(...new TextEncoder().encode(t))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''),
+    de: (t) => new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))) };
+  const empaquetar = (h) => b64.a(JSON.stringify({ v: 1, t: h.titulo, p: h.pasos.filter((q) => !/^desp_p_/.test(q.e)).map((q) => (q.txt ? [q.e, q.txt] : q.e)) }));
+  function desempaquetar(arg) {
+    try {
+      const o = JSON.parse(b64.de(arg)); if (!o || o.v !== 1 || !Array.isArray(o.p)) return null;
+      const pasos = o.p.slice(0, 60).map((q) => (Array.isArray(q) ? { e: String(q[0]), txt: String(q[1] || '').slice(0, 400) || null } : { e: String(q), txt: null })).filter((q) => /^[a-z0-9_]+$/.test(q.e) && ESC.E[q.e]);
+      return pasos.length ? { titulo: String(o.t || T('Historia compartida')).slice(0, 120), pasos, faltan: o.p.length - pasos.length } : null;
+    } catch (e) { return null; }
+  }
+  let recibida = null;
+  V.h = (arg) => {
+    recibida = desempaquetar(arg || '');
+    if (!recibida) return `<h1>Historia compartida</h1><div class="vacio"><div><b>Este enlace no se puede abrir</b><p class="sub">Puede que esté cortado o incompleto. Pide a quien te lo mandó que lo envíe otra vez.</p><button class="btn pri" onclick="location.hash='#inicio'">${ICO.h('house', 22)}Ir al inicio</button></div></div>`;
+    const ctx = contexto(), r = recibida;
+    return `<h1>Te han enviado una historia</h1><p class="sub">Se verá con tu protagonista y tus acompañantes. Si la guardas, después puedes cambiar los pasos y los textos.</p>
+      <div class="tarjeta recibida"><h2>${esc(r.titulo)}</h2><small>${r.pasos.length} pasos</small>
+        <div class="tira-rec">${r.pasos.map((q, i) => `<figure><div class="mini">${ESC.svg(q.e, ctx)}</div><figcaption>${i + 1}. ${esc(ESC.E[q.e].t)}</figcaption></figure>`).join('')}</div>
+        ${r.faltan ? `<p class="sub">${r.faltan === 1 ? 'Un paso no se ha podido cargar.' : 'Algunos pasos no se han podido cargar.'}</p>` : ''}
+        <div class="fila" style="margin-top:14px"><button class="btn pri gordo" onclick="ANT.recibir(true)">${ICO.h('save', 22)}Guardar en mis historias</button><button class="btn gordo" onclick="ANT.recibir(false)">${ICO.h('play', 22)}Solo verla ahora</button></div></div>`;
   };
 
   // ---------------- Router ----------------
@@ -323,7 +349,8 @@
     navPerfil();
     document.querySelectorAll('#nav a').forEach((a) => a.classList.toggle('activo', a.dataset.v === v || (v === 'editar' && a.dataset.v === 'personajes')));
     const nav = $('#nav'); nav.classList.remove('mas-abierto');
-    nav.querySelector('.mas').classList.toggle('activo', ['personajes', 'editar', 'coche', 'hospital', 'fotos', 'quienes', 'eleven', 'privacidad', 'ficha', 'pol', 'protege'].includes(v));
+    window.MASMENU && MASMENU.cierra();
+    nav.querySelector('.mas').classList.toggle('activo', ['personajes', 'editar', 'coche', 'hospital', 'fotos', 'quienes', 'eleven', 'privacidad', 'ficha', 'pol', 'protege', 'cuenta', 'qr'].includes(v));
   }
   // Alto de la cabecera fija: el avatar del editor se pega justo debajo.
   function altoCab() { const h = document.querySelector('header'); if (h) document.documentElement.style.setProperty('--alto-cab', (getComputedStyle(h).position === 'sticky' ? h.offsetHeight : 0) + 'px'); }
@@ -331,6 +358,28 @@
   function repintar() { const y = scrollY; pintar(); scrollTo(0, y); }
   addEventListener('hashchange', () => { pintar(); scrollTo(0, 0); });
   document.querySelectorAll('#nav [data-i]').forEach((a) => a.insertAdjacentHTML('afterbegin', ICO.h(a.dataset.i, 20)));
+  // Menú «Más»: en pantalla grande, un panel con el nombre y para qué sirve cada sección (antes eran iconos sueltos sin nombre).
+  const MASMENU = {
+    G: [['Herramientas', ['sintomas', 'crear', 'ficha', 'pol', 'protege']], ['Para preparar las historias', ['personajes', 'coche', 'hospital', 'fotos', 'eleven']], ['Tu cuenta y la app', ['cuenta', 'quienes']]],
+    D: { sintomas: 'Señalar qué pasa, dónde y cuánto.', crear: 'Hacer una historia nueva, paso a paso.', ficha: 'Cómo comunica, qué le calma y qué le altera.', pol: 'Contar a la policía qué ha pasado, señalando.', protege: 'Contar una agresión o un maltrato sin decirlo en voz alta.',
+      personajes: 'Quién sale en las historias: cara, ropa y ayudas.', coche: 'El coche o el transporte del viaje.', hospital: 'El hospital o el centro al que vais.', fotos: 'Fotos reales de vuestra casa, el coche o la consulta.', eleven: 'Convertir una historia en vídeo. Es opcional.', quienes: 'Quién hace SAAC Med y cómo escribirnos.', cuenta: 'Modo privado o completo, tus vínculos y tus códigos QR.' },
+    movil: () => matchMedia('(max-width:640px)').matches,
+    cierra() { const m = $('#masmenu'); if (m) m.remove(); const b = $('#nav .mas'); if (b) b.setAttribute('aria-expanded', 'false'); },
+    alterna() {
+      const nav = $('#nav');
+      if (MASMENU.movil()) { nav.classList.toggle('mas-abierto'); return; }
+      if ($('#masmenu')) { MASMENU.cierra(); return; }
+      const v = (location.hash.slice(1) || 'inicio').split('/')[0];
+      const fuera = (k) => { const a = nav.querySelector(`[data-v=${k}]`); return a && !a.classList.contains('fuerte'); };
+      const fila = (k) => { const a = nav.querySelector(`[data-v=${k}]`); return `<a href="#${k}" class="${v === k ? 'activo' : ''}"><span class="mm-i">${ICO.h(a.dataset.i, 22)}</span><span><b>${esc(a.title)}</b><small>${MASMENU.D[k] || ''}</small></span></a>`; };
+      const h = MASMENU.G.map(([t, ks]) => { const l = ks.filter(fuera); return l.length ? `<div><h3>${t}</h3><div class="mm-gr">${l.map(fila).join('')}</div></div>` : ''; }).join('');
+      document.querySelector('header').insertAdjacentHTML('beforeend', `<div id="masmenu" role="menu">${h}<div class="mm-pie"><button type="button" class="btn" onclick="MASMENU.cierra();PERFIL.elegir()">${ICO.h('users', 20)}Cambiar de perfil</button></div></div>`);
+      $('#nav .mas').setAttribute('aria-expanded', 'true');
+    },
+  };
+  window.MASMENU = MASMENU;
+  addEventListener('click', (e) => { if ($('#masmenu') && !e.target.closest('#masmenu') && !e.target.closest('#nav .mas')) MASMENU.cierra(); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') MASMENU.cierra(); });
 
   // ---------------- Reproductor ----------------
   const R = { h: null, i: 0, t: null, inicio: 0, pausa: false };
@@ -430,7 +479,8 @@
     },
     plantilla(id) {
       const p = ESC.PLANTILLAS.find((x) => x.id === id);
-      borrador = { id: null, titulo: p.id === 'libre' ? T('Mi historia') : (window.I18N && I18N.lang() !== 'es' ? `${T(p.t)} · ${hosp(st.hospId).nombre}` : `${p.t} en el ${hosp(st.hospId).nombre}`), hospId: st.hospId, acompIds: [...st.acompIds], pasos: p.pasos.map((e) => ({ e, txt: null })) };
+      const sinH = !!p.pol || OTRAS.includes(p.id);
+      borrador = { id: null, sinHosp: sinH || undefined, titulo: p.id === 'libre' ? T('Mi historia') : sinH ? T(p.t) : (window.I18N && I18N.lang() !== 'es' ? `${T(p.t)} · ${hosp(st.hospId).nombre}` : `${p.t} en el ${hosp(st.hospId).nombre}`), hospId: st.hospId, acompIds: [...st.acompIds], pasos: p.pasos.map((e) => ({ e, txt: null })) };
       repintar();
     },
     bacomp(id) {
@@ -452,6 +502,22 @@
       else st.historias = st.historias.map((h) => (h.id === borrador.id ? borrador : h));
       guardar(); const id = borrador.id; borrador = null; location.hash = '#mis';
       return id;
+    },
+    async compartir(id, soloEnlace) {
+      const h = st.historias.find((x) => x.id === id), b = $('#bc-' + id); if (!h) return;
+      const url = location.origin + location.pathname + '#h/' + empaquetar(h);
+      if (!soloEnlace && window.NUBE && NUBE.compartir(h, JSON.parse(b64.de(empaquetar(h))), () => ANT.compartir(id, true))) return;
+      const dicho = (t) => { if (!b) return; const antes = b.innerHTML; b.textContent = t; setTimeout(() => { b.innerHTML = antes; }, 2600); };
+      window.CUENTA && CUENTA.evento('historia-compartida');
+      if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ title: h.titulo, text: T('Una historia de SAAC Med') + ': ' + h.titulo, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+      try { await navigator.clipboard.writeText(url); dicho(T('Enlace copiado')); }
+      catch (e) { const ta = document.createElement('textarea'); ta.value = url; document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e2) {} ta.remove(); dicho(T(ok ? 'Enlace copiado' : 'No se pudo copiar')); }
+    },
+    recibir(guardarla) {
+      if (!recibida) return;
+      const h = { id: uid(), titulo: recibida.titulo, hospId: st.hospId, acompIds: [...st.acompIds], pasos: recibida.pasos.map((q) => ({ e: q.e, txt: q.txt })) };
+      if (guardarla) { st.historias.unshift(h); guardar(); recibida = null; location.hash = '#mis'; return; }
+      abrir(h);
     },
     borrarHistoria(id) {
       const b = $('#bh-' + id);
